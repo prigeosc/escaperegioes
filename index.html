@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escape Room · A Sala dos Territórios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDE3D0;
+    --paper-dark:#E0D3B8;
+    --navy:#1B2A4A;
+    --navy-light:#2C4270;
+    --gold:#C9A24B;
+    --rust:#A63D40;
+    --teal:#3A6B6E;
+    --ink:#2A2420;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:radial-gradient(circle at 50% 0%, #2C5AA0 0%, #163a6e 45%, #0c2347 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding:32px 16px 64px;
+  }
+  .wrap{max-width:960px; margin:0 auto;}
+
+  header{text-align:center; margin-bottom:8px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.18em;
+    font-size:12px;
+    color:var(--gold);
+    text-transform:uppercase;
+  }
+  .hard-mode-badge{
+    display:inline-block;
+    margin-top:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.08em;
+    color:#fff;
+    background:var(--rust);
+    padding:4px 10px;
+    border-radius:12px;
+  }
+  h1{
+    font-family:'Spectral', serif;
+    font-weight:700;
+    font-size:clamp(28px, 5vw, 44px);
+    color:#fff;
+    margin:6px 0 10px;
+    text-shadow:0 2px 12px rgba(0,0,0,0.25);
+  }
+  .lede{
+    max-width:620px;
+    margin:0 auto 22px;
+    font-size:15px;
+    line-height:1.6;
+    color:#dbe6f5;
+  }
+
+  /* NPC */
+  .npc-bar{
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    max-width:640px;
+    margin:0 auto 24px;
+    background:var(--paper-dark);
+    border:1.5px solid rgba(27,42,74,0.2);
+    border-radius:10px;
+    box-shadow:0 6px 24px rgba(0,0,0,0.18);
+    padding:14px 16px;
+  }
+  .npc-avatar{
+    width:56px; height:56px;
+    border-radius:50%;
+    object-fit:cover;
+    border:2px solid var(--gold);
+    flex-shrink:0;
+  }
+  .npc-name{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    color:var(--navy-light);
+    margin-bottom:3px;
+    text-transform:uppercase;
+  }
+  .npc-speech{
+    font-size:13.5px;
+    line-height:1.5;
+    color:var(--ink);
+  }
+
+  .status-row{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:22px;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .compass{width:100px; height:100px;}
+  .compass svg{width:100%; height:100%; display:block;}
+  #needle{transform-origin:60px 60px; transition:transform 1.1s cubic-bezier(.4,1.4,.4,1);}
+
+  .timer-box{
+    font-family:'IBM Plex Mono', monospace;
+    text-align:center;
+    background:var(--navy);
+    color:var(--gold);
+    padding:10px 18px;
+    border-radius:8px;
+    min-width:120px;
+  }
+  .timer-box .tlabel{font-size:10px; letter-spacing:0.1em; color:#9fb0d0; text-transform:uppercase;}
+  .timer-box .tvalue{font-size:24px; font-weight:600; margin-top:2px;}
+  .timer-box.warn{color:var(--rust); animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.55;}}
+
+  .progress-label{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#dbe6f5;
+    letter-spacing:0.05em;
+    margin-bottom:32px;
+  }
+
+  .doors{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+    gap:18px;
+    margin-bottom:32px;
+  }
+  .door{
+    background:var(--paper-dark);
+    border:1.5px solid rgba(27,42,74,0.18);
+    border-radius:6px;
+    padding:20px;
+    position:relative;
+    overflow:hidden;
+    transition:opacity .3s;
+    box-shadow:0 6px 24px rgba(0,0,0,0.18);
+  }
+  .door.solved{
+    background:linear-gradient(135deg, rgba(58,107,110,0.14), var(--paper-dark));
+    border-color:var(--teal);
+  }
+  .door.locked-door{opacity:0.75;}
+  .door.locked-door .door-content{display:none;}
+  .door.locked-door .lock-icon{opacity:0.4;}
+  .lock-overlay{
+    display:none;
+    align-items:center; justify-content:center;
+    background:rgba(27,42,74,0.06);
+    border:1px dashed var(--gold);
+    border-radius:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink);
+    text-align:center;
+    padding:16px;
+    margin-top:4px;
+  }
+  .door.locked-door .lock-overlay{display:flex;}
+
+  .door-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;}
+  .door-npc{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    margin-bottom:14px;
+    padding:8px 10px;
+    background:rgba(27,42,74,0.06);
+    border-left:2.5px solid var(--gold);
+    border-radius:4px;
+  }
+  .door-npc-avatar{
+    width:28px; height:28px; border-radius:50%; object-fit:cover;
+    border:1.5px solid var(--gold); flex-shrink:0; margin-top:1px;
+  }
+  .door-npc-text{
+    font-size:12.5px; line-height:1.45; color:var(--ink); font-style:italic;
+  }
+  .door-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--navy-light);
+    letter-spacing:0.1em;
+  }
+  .stage-tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--teal);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  .lock-icon{width:22px; height:22px; flex-shrink:0;}
+  .door h3{
+    font-family:'Spectral', serif;
+    font-size:19px;
+    margin:0 0 4px;
+    color:var(--navy);
+  }
+  .door p.desc{font-size:13px; color:#5c5346; margin:0 0 14px; line-height:1.5;}
+
+  .qcounter{font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--navy-light); margin-bottom:8px;}
+  .qtext{font-size:14px; font-weight:500; margin-bottom:10px; line-height:1.5;}
+
+  .options{display:flex; flex-direction:column; gap:8px; margin-bottom:12px;}
+  .opt{
+    display:flex; align-items:center; gap:9px;
+    padding:9px 12px;
+    border:1.3px solid rgba(27,42,74,0.25);
+    border-radius:4px;
+    background:rgba(237,227,208,0.6);
+    cursor:pointer; font-size:13.5px;
+    transition:border-color .15s, background .15s;
+  }
+  .opt:hover{border-color:var(--navy-light);}
+  .opt input{accent-color:var(--navy);}
+  .opt.correct{border-color:var(--teal); background:rgba(58,107,110,0.18);}
+  .opt.wrong{border-color:var(--rust); background:rgba(166,61,64,0.15);}
+
+  .btn-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .check-btn{
+    font-family:'Inter', sans-serif; font-weight:600; font-size:13px;
+    background:var(--navy); color:var(--paper); border:none;
+    padding:9px 16px; border-radius:4px; cursor:pointer; letter-spacing:0.02em;
+  }
+  .check-btn:hover{background:var(--navy-light);}
+  .check-btn:disabled{opacity:0.5; cursor:default;}
+
+  .feedback{margin-top:10px; font-size:13px; font-family:'IBM Plex Mono', monospace; min-height:18px;}
+  .feedback.ok{color:var(--teal);}
+  .feedback.err{color:var(--rust);}
+
+  .digit-stamp{
+    position:absolute; top:16px; right:16px;
+    width:36px; height:36px; border:2px solid var(--teal); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:16px;
+    color:var(--teal); transform:rotate(-8deg); background:rgba(58,107,110,0.08);
+  }
+
+  .hint{font-size:12px; color:var(--navy-light); cursor:pointer; text-decoration:underline;}
+  .hint-text{font-size:12px; color:#5c5346; margin-top:6px; display:none;}
+  .hint-text.show{display:block;}
+  .hidden{display:none;}
+
+  .memory-intro{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--teal);
+    background:rgba(58,107,110,0.12); border:1px dashed var(--teal); border-radius:4px;
+    padding:8px 10px; margin-bottom:12px; line-height:1.5;
+  }
+
+  .move-intro{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--navy-light);
+    background:rgba(27,42,74,0.08); border:1px dashed var(--navy-light); border-radius:4px;
+    padding:8px 10px; margin-bottom:12px; line-height:1.5;
+  }
+  .maze-wrap{display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .maze-grid{
+    display:grid;
+    gap:3px;
+    background:rgba(27,42,74,0.15);
+    padding:5px;
+    border-radius:6px;
+  }
+  .maze-cell{
+    width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--paper);
+    border-radius:3px;
+    font-size:18px;
+    position:relative;
+  }
+  .maze-cell.wall{background:var(--navy); opacity:0.85;}
+  .maze-cell.goal{background:rgba(201,162,75,0.28);}
+  .maze-cell .player-avatar{
+    width:30px; height:30px; border-radius:50%; object-fit:cover;
+    border:1.5px solid var(--gold);
+  }
+  .maze-controls{display:grid; grid-template-columns:repeat(3, 38px); grid-template-rows:repeat(2, 38px); gap:4px; margin-top:2px;}
+  .maze-btn{
+    background:var(--navy); color:var(--paper); border:none; border-radius:5px;
+    font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .maze-btn:hover{background:var(--navy-light);}
+  .maze-btn.up{grid-column:2; grid-row:1;}
+  .maze-btn.left{grid-column:1; grid-row:2;}
+  .maze-btn.down{grid-column:2; grid-row:2;}
+  .maze-btn.right{grid-column:3; grid-row:2;}
+  .maze-hint{font-size:11.5px; color:#5c5346; font-family:'IBM Plex Mono', monospace;}
+  .codeword-banner{
+    margin-top:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    font-weight:600;
+    color:var(--teal);
+    background:rgba(58,107,110,0.14);
+    border:1.5px solid var(--teal);
+    border-radius:6px;
+    padding:8px 12px;
+    text-align:center;
+  }
+  .memgrid{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:7px; margin-bottom:12px;}
+  .memcard{
+    aspect-ratio:1/0.85; background:var(--navy); border-radius:5px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:5px; font-size:10.5px; color:var(--paper); cursor:pointer;
+    line-height:1.25; user-select:none; border:1.5px solid transparent;
+    min-width:0; overflow:hidden;
+  }
+  .memcard .face{display:none; overflow-wrap:break-word; word-break:break-word; hyphens:auto; max-width:100%;}
+  .memcard.flipped .back{display:none;}
+  .memcard.flipped .face{display:block; font-weight:600; color:var(--ink);}
+  .memcard.flipped{background:var(--paper);}
+  .memcard.matched{background:rgba(58,107,110,0.2); border-color:var(--teal); cursor:default;}
+  .memcard.matched .face{color:var(--teal);}
+  .memcard.shake{border-color:var(--rust);}
+  .mem-progress{font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--navy-light); margin-bottom:8px;}
+
+  .final{background:var(--navy); border:1.5px solid var(--gold); border-radius:8px; padding:28px 24px; text-align:center; color:var(--paper); box-shadow:0 8px 30px rgba(0,0,0,0.25);}
+  .final h2{font-family:'Spectral', serif; font-size:24px; margin:0 0 6px; color:var(--gold);}
+  .final p{font-size:13.5px; color:#cdd4e2; margin:0 0 20px; line-height:1.5;}
+  .code-row{display:flex; justify-content:center; gap:8px; margin-bottom:16px;}
+  .code-row input{
+    width:44px; height:52px; text-align:center; font-family:'IBM Plex Mono', monospace;
+    font-size:22px; border-radius:5px; border:2px solid var(--gold); background:#0f1830; color:var(--gold);
+  }
+  .code-row input:disabled{opacity:0.35;}
+  .final .check-btn{background:var(--gold); color:var(--navy);}
+  .final .check-btn:hover{background:#dcb35f;}
+  .final-feedback{margin-top:12px; font-family:'IBM Plex Mono', monospace; font-size:13px; min-height:18px;}
+
+  .recall-panel{
+    margin-top:20px;
+    padding-top:16px;
+    border-top:1px dashed rgba(237,227,208,0.3);
+  }
+  .recall-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:#cdd4e2;
+    margin-bottom:10px;
+    letter-spacing:0.02em;
+  }
+  .recall-buttons{display:flex; flex-wrap:wrap; justify-content:center; gap:8px;}
+  .recall-btn{
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    font-weight:600;
+    background:transparent;
+    color:var(--gold);
+    border:1.3px solid var(--gold);
+    border-radius:5px;
+    padding:7px 12px;
+    cursor:pointer;
+  }
+  .recall-btn:hover{background:rgba(201,162,75,0.15);}
+  .recall-btn:disabled{opacity:0.35; cursor:default; border-color:#5c6b8a; color:#5c6b8a;}
+
+  .success-banner{
+    display:none; margin-top:18px; padding:16px;
+    background:rgba(201,162,75,0.15); border:1.5px solid var(--gold); border-radius:6px;
+    font-size:14px; line-height:1.6;
+  }
+  .success-banner.show{display:block;}
+
+  .gameover-banner{
+    display:none; margin-top:18px; padding:16px;
+    background:rgba(166,61,64,0.18); border:1.5px solid var(--rust); border-radius:6px;
+    font-size:14px; line-height:1.6; color:var(--paper);
+  }
+  .gameover-banner.show{display:block;}
+
+  @media (max-width:420px){.memcard{font-size:9px;}}
+  @media (prefers-reduced-motion: reduce){#needle{transition:none;}}
+
+  /* Victory overlay */
+  .victory-overlay{
+    position:fixed; inset:0;
+    background:radial-gradient(circle at 50% 25%, #2C5AA0 0%, #163a6e 55%, #0c2347 100%);
+    display:none;
+    align-items:center; justify-content:center;
+    padding:24px;
+    z-index:50;
+    opacity:0;
+    transition:opacity .5s ease;
+    overflow-y:auto;
+  }
+  .victory-overlay.show{display:flex; opacity:1;}
+  .victory-card{
+    max-width:560px;
+    width:100%;
+    background:var(--paper);
+    border-radius:14px;
+    padding:32px 28px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.4);
+    position:relative;
+    overflow:hidden;
+    transform:scale(.92) translateY(14px);
+    transition:transform .5s cubic-bezier(.2,1.4,.4,1);
+  }
+  .victory-overlay.show .victory-card{transform:scale(1) translateY(0);}
+  .victory-card::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(27,42,74,0.04) 0px, rgba(27,42,74,0.04) 1px, transparent 1px, transparent 24px),
+      repeating-linear-gradient(90deg, rgba(27,42,74,0.04) 0px, rgba(27,42,74,0.04) 1px, transparent 1px, transparent 24px);
+    pointer-events:none;
+  }
+  .globe-badge{margin-bottom:8px; position:relative;}
+  .globe-badge svg{width:110px; height:110px;}
+  .eyebrow-gold{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.16em;
+    font-size:11px;
+    color:var(--teal);
+    text-transform:uppercase;
+    margin-bottom:6px;
+    position:relative;
+  }
+  .victory-card h2{
+    font-family:'Spectral', serif;
+    font-size:28px;
+    color:var(--navy);
+    margin:0 0 14px;
+    position:relative;
+  }
+  .npc-victory{
+    display:flex; align-items:flex-start; gap:12px; text-align:left;
+    background:var(--paper-dark);
+    border:1.5px solid rgba(27,42,74,0.18);
+    border-radius:10px;
+    padding:14px;
+    margin:0 0 20px;
+    position:relative;
+  }
+  .npc-avatar-lg{
+    width:64px; height:64px; border-radius:50%; object-fit:cover;
+    border:2px solid var(--gold); flex-shrink:0;
+  }
+  .npc-victory p{margin:0; font-size:13.5px; line-height:1.55; color:var(--ink);}
+  .npc-victory .npc-name{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.06em;
+    color:var(--navy-light); text-transform:uppercase; margin-bottom:3px;
+  }
+  .adv-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--navy-light); margin-bottom:10px; position:relative;
+  }
+  .next-adventures{
+    display:grid; gap:8px; margin-bottom:22px; position:relative;
+  }
+  .adv-card{
+    display:flex; align-items:center; gap:10px;
+    background:rgba(58,107,110,0.1);
+    border:1px dashed var(--teal);
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:13px; text-align:left; color:var(--ink);
+  }
+  .adv-card .adv-icon{font-size:18px; flex-shrink:0;}
+  .adv-card .adv-tag{
+    margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:10px;
+    color:var(--teal); letter-spacing:0.04em; text-transform:uppercase; flex-shrink:0;
+  }
+  .victory-actions{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; position:relative;}
+  .victory-actions a, .victory-actions button{
+    font-family:'Inter', sans-serif; font-weight:600; font-size:13px;
+    padding:10px 18px; border-radius:6px; text-decoration:none; cursor:pointer; border:none;
+  }
+  .victory-actions .primary{background:var(--gold); color:var(--navy);}
+  .victory-actions .primary:hover{background:#dcb35f;}
+  .victory-actions .secondary{background:transparent; color:var(--navy); border:1.3px solid var(--navy);}
+  .victory-actions .secondary:hover{background:rgba(27,42,74,0.08);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">ENEM · Geografia · Regiões do Brasil</div>
+    <div class="hard-mode-badge">⚠️ MODO DIFÍCIL</div>
+    <h1>A Sala dos Territórios</h1>
+    <p class="lede">Você foi trancado(a) na Sala dos Territórios — e o tempo é curto: apenas 9 minutos. Os cinco cadeados só se abrem em ordem, um para cada grande região brasileira. Em cada um, acerte 3 perguntas sobre aspectos naturais, economia, população e problemas ambientais, guie a Prigeosc por um labirinto cheio de riscos escondidos e complete o jogo da memória com 8 pares para liberar o algarismo. Erros custam caro.</p>
+  </header>
+
+  <div class="npc-bar">
+    <img class="npc-avatar" id="npcAvatar" alt="Prof. Prigeosc">
+    <div>
+      <div class="npc-name">Prof. Prigeosc · guia da sala</div>
+      <div class="npc-speech" id="npcSpeech">Bem-vindo(a) à Sala dos Territórios! Resolva o Cadeado do Norte primeiro — os outros três estão trancados até você conseguir. Boa sorte, o relógio já está correndo...</div>
+    </div>
+  </div>
+
+  <div class="status-row">
+    <div class="compass">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="58" fill="#EDE3D0" stroke="#C9A24B" stroke-width="2"/>
+        <circle cx="60" cy="60" r="56" fill="none" stroke="#1B2A4A" stroke-width="1.5" opacity="0.35"/>
+        <circle cx="60" cy="60" r="42" fill="none" stroke="#1B2A4A" stroke-width="1" opacity="0.2"/>
+        <text x="60" y="14" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#1B2A4A" opacity="0.6">N</text>
+        <text x="60" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#1B2A4A" opacity="0.6">S</text>
+        <text x="10" y="63" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#1B2A4A" opacity="0.6">O</text>
+        <text x="110" y="63" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#1B2A4A" opacity="0.6">L</text>
+        <g id="needle">
+          <polygon points="60,20 65,60 60,64 55,60" fill="#A63D40"/>
+          <polygon points="60,100 65,60 60,56 55,60" fill="#1B2A4A"/>
+        </g>
+        <circle cx="60" cy="60" r="4" fill="#C9A24B"/>
+      </svg>
+    </div>
+    <div class="timer-box" id="timerBox">
+      <div class="tlabel">Tempo restante</div>
+      <div class="tvalue" id="timerValue">15:00</div>
+    </div>
+  </div>
+  <div class="progress-label" id="progressLabel">0 / 5 cadeados abertos</div>
+
+  <div class="doors" id="doors"></div>
+
+  <div class="final">
+    <h2>Cadeado Final</h2>
+    <p>Digite os cinco algarismos, na ordem em que você os coletou, para destrancar a saída.</p>
+    <div class="code-row">
+      <input type="text" maxlength="1" inputmode="numeric" class="code-input" data-i="0" disabled>
+      <input type="text" maxlength="1" inputmode="numeric" class="code-input" data-i="1" disabled>
+      <input type="text" maxlength="1" inputmode="numeric" class="code-input" data-i="2" disabled>
+      <input type="text" maxlength="1" inputmode="numeric" class="code-input" data-i="3" disabled>
+      <input type="text" maxlength="1" inputmode="numeric" class="code-input" data-i="4" disabled>
+    </div>
+    <button class="check-btn" id="finalBtn" disabled>Destrancar</button>
+    <div class="final-feedback" id="finalFeedback"></div>
+
+    <div class="recall-panel" id="recallPanel">
+      <div class="recall-title">Esqueceu uma palavra-código? Refaça o labirinto correspondente:</div>
+      <div class="recall-buttons" id="recallButtons"></div>
+    </div>
+
+    <div class="success-banner" id="successBanner">
+      🗺️ <strong>Porta aberta!</strong> Você escapou da Sala dos Territórios. Norte, Nordeste, Sudeste e Sul têm paisagens naturais, economias, populações e desafios ambientais bem diferentes entre si — e entender essas diferenças regionais é essencial para compreender as desigualdades e potencialidades do território brasileiro.
+    </div>
+    <div class="gameover-banner" id="gameoverBanner">
+      ⏳ <strong>Tempo esgotado.</strong> A Prof. Prigeosc tranca os territórios novamente. Recarregue a página para tentar escapar mais rápido da próxima vez.
+    </div>
+  </div>
+
+</div>
+
+<div class="victory-overlay" id="victoryOverlay">
+  <div class="victory-card">
+    <div class="globe-badge">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="46" fill="none" stroke="#1B2A4A" stroke-width="2"/>
+        <ellipse cx="60" cy="60" rx="46" ry="20" fill="none" stroke="#1B2A4A" stroke-width="1.2" opacity="0.7"/>
+        <ellipse cx="60" cy="60" rx="22" ry="46" fill="none" stroke="#1B2A4A" stroke-width="1.2" opacity="0.7"/>
+        <line x1="14" y1="60" x2="106" y2="60" stroke="#1B2A4A" stroke-width="1.2" opacity="0.7"/>
+        <path d="M40 90 Q 60 70 80 92" fill="none" stroke="#3A6B6E" stroke-width="3" stroke-linecap="round"/>
+        <path d="M30 40 Q 50 25 75 35" fill="none" stroke="#3A6B6E" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(80,20) rotate(18)">
+          <rect x="-9" y="4" width="18" height="13" rx="2" fill="#C9A24B"/>
+          <path d="M-6 4V0a6 6 0 0112 0" fill="none" stroke="#C9A24B" stroke-width="2.4"/>
+        </g>
+        <text x="60" y="118" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#3A6B6E">DESTRANCADO</text>
+      </svg>
+    </div>
+    <div class="eyebrow-gold">Sala dos Territórios · concluída</div>
+    <h2>Territórios Desbloqueados!</h2>
+
+    <div class="npc-victory">
+      <img class="npc-avatar-lg" id="npcAvatarVictory" alt="Prof. Prigeosc">
+      <div>
+        <div class="npc-name">Prof. Prigeosc</div>
+        <p id="victorySpeech">Você decifrou os cinco cadeados da Sala dos Territórios! Norte, Nordeste, Sudeste, Sul e Centro-Oeste não têm mais segredos para você. Mas o Brasil é enorme — e há outros territórios trancados te esperando...</p>
+      </div>
+    </div>
+
+    <div class="adv-title">Próximas expedições</div>
+    <div class="next-adventures">
+      <div class="adv-card"><span class="adv-icon">🏙️</span> Urbanização Brasileira <span class="adv-tag">em breve</span></div>
+      <div class="adv-card"><span class="adv-icon">💧</span> Recursos Hídricos <span class="adv-tag">em breve</span></div>
+      <div class="adv-card"><span class="adv-icon">🌳</span> Biomas Brasileiros <span class="adv-tag">em breve</span></div>
+    </div>
+
+    <div class="victory-actions">
+      <a class="primary" href="https://prigeosc.github.io/9ano/" target="_blank" rel="noopener">Continuar explorando com a Prigeosc</a>
+      <button class="secondary" id="closeVictoryBtn">Revisar minhas respostas</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const NPC_AVATAR = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAGGAQQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkMUmKfijFe2fOjMUYp+KMUAMxRin4oxQAzFGKfijFADMUYp+KTFADcUYp2KMUANxSYp+KMUAMxRinYoxQA3FAFOxS4oAZijFPxRigBmKMU/FGKAGYoxT8UYoAbikxT8UYoAZijFOxRigBuKMU7FGKAGYoxT8UYoAZiin4ooAlxSYp+KMUAMxRin4oxQAzFGKfikxQA3FGKdijFADcUYp2KMUAMxQRTsUmKAG4oxUN9f2umW7XF3MsUa8ZPUn0A6k+wrlNR1vUNcWaztoxY2bLskeQbpmBHTHRcj8aV+i1ZcKblr0OhHiDSDP5A1O1Mm7bgSDGfTPTP40txruk2rFZtTs0YdVMyk/kK5GPRrVUVJfMuAo4ErkqPovQflVqK3hhGIoY4x6IgFXGlN72NHCHS5u/8JVoecf2pbfmcfnirVrrGm3p221/aSt/dWVSfyzmud596hmsre5GJreKT/eQGq9hLuLkgdqRg8jFFcXbC807/kH3kkSj/lhMTJEfwPK/ga3dK8RR3ky2l3F9kvG+6hbKS/7jd/oeazknH4kS6b3Wpr4oxS4pcUGY3FGKdijFADcUYp2KMUANxSYp+KMUAMxRin4oxQAzFGKfikxQA3FFOxRQBNikxUmKMUAMxSYp+KMUAMxRin4oxQAzFGKfijFAEeKMVJikxQAwiqGr6rBo9r5825mY7I4l+9K/ZR/nitFyqKWYhVUEknoAO9cKbl9ZvTqkoIjIKWiH+CP+9/vN1+mBQk2+VFwinq9hkzzTSPqepMJJ41LIg+5AuM7V9/U9TTrOJo7aMPzIw3ufVjyf50zVP+Qbc/8AXM1a6V0QiouyNm9CW3sLu8jmktrW4uEgXfK0UTOI19WIHA+tdhH8KdSewSVdX0VtRmsP7SttLSdmnuINu7cp27c4B4z2Ndt4G8Qm38HeG9ZfxCujaZoF9La6raqrEX4YboxsQfO7KSuW44z1FO8NeI9F/wCEX0TU7m0WzIub7w/FqxJaTSkkDPAdv3SAshUk8gDjvWE68/srb/g/1p3No0o9Wc9D4I8PaGutazc29zrmm2mlWOpWFvJMYTcLcEKWdkGcIwYYFW/DOhabfQeI3sPBFp9pha0ubSz8QysnlwPuSXEjFPlDj5SfpyahtvFmkaBo+maRqskWpC2ivtA1KGykDmSzZw8M0T/dO1s7eaZqPxL0GeWGymtdc1rThpE2lXVzezIl1dh5VlVs/MF2EEDqefapftH3/wCAv87fiUnBf1/X9IdZeFvD97pWhaTLo6Ravr7X6pfxXLEWtzFKyxwhclWj4CnvhgQawPEvgPR5bfw/ZaPLqM9/q8dsUW5RRDPJIMMYZF+6Y5BsZW5HX1rQ0Lx/oOi3Fuq+Gr6ew028Go6XG98PNt59oDh324aNiqtjAII70/wx4y0XR9CuJLi41I6hHKt5Fpzx+ZbteLcLIs8T/wDLI7QyMpHIPU9KpxqK+j/4e/r5f1qTeDMOOy1XQ7+bQ9cMMl7AokiuYZBJHdwElRIrLwcMpU+hHODmrOKzvGejnw/rlh4js7u1udGv72VLV4rhWbyJGBIdOqFWdcggfMp/HUxjjvUR7HNWilK6G4pMU/FGKoxG4oxTsUYoAbijFOxRigBuKTFPxRigBm2jFPxRigBmKKfiigCbFJin4oxQAzFGKfijFADNtGKfijFADMUYp+KTFADMUYp+KMUAYHjKdotEa2Rtr3sqWwI64Y/N/wCOg1iBVVQqjCgYAHYVp+MTm60iPt5k0n4hMD/0Ks2taC3ZutIohu4fPtZoh1kRlH1IotZfPtYZf76K344qboQaq6cNtu0X/PKWRPwDEj9CK1+0Pob2n+IrnTtC1bRUihlttU8lpDICTE0bFlZMHryRz2rLaZkhKtKywqd5UthAcYzjpnHeq/2l5yVtEEvODKxxGv4/xfQfnUkdghYSXLm4kHI3DCqfZeg+pyaFr8KB+ZEtxJcDFpDvX/nrJlU/Dufw/OnjT5Jf+Pi8mP8Asw/u1/Tn9aun1P51EbmPOEzKw7R84+p6D8TVcq+0yeZ9CD+x7HvAWPq0jk/zpr2FjC2xRKjnokUsm78gaRbqe+Yx2kZmIOD5LYRf96U8fguTVyDw+zoVvLg7G6wW2Y0/FvvN+JH0rzcVmOGoaOzfZHfhsBiK+q0XdmFqRso0eGa8ni34BR7gMx54+UBm61OvinV0bMeo3Tr/ALdgrZ/H5TXOeJ/Dcug3IdC0lrKT5ch6g/3T7/zrd0S1fUrCG5aRVDAg4GSSDg15lfM3ZVIJWfr+lj0MPlkZSdOpuvT9TRh8d38RHniylHpLHJbn8/mWt/TfF1lfSRw3CSWM8nCCUgpIf9mQfKfpwayYNGQdIWf3fp/hTLrworxSNbCKJmHzQH/VTezDop9GHIrKlnEea01b+vvFisnhGN4S17Ha49qXFc/4J1SS/sZrWZ3eSzcIHf7zIRld3+0MFT9K6LFe5GSkro+dnFxfKxmKXFOxRiqIG4oxTsUYoAbijFOxRigBmKKfiigZNijFPxSYpANxRinYpcUCGYpMU/FGKAGYoxT8UYoAZijFPxSYoA5Hxusgu9HMRClmnTcf4coDn64BrJZltkSKJdzkfKhPX1JPp6mtvx9ujt9KnRd7JfBAM4zuRhiuI1TX/sjta2P+kXrnDyKMhT/dUd8enb3NEasaak5P+rHZTg5qKX9amhe6nbaNGzXEpluJOdi9W+g/hX/PNc0NavbqeR/Jia2dy5hfOwnAznGCen0ql5Lm4d79nWTOWWUEMx+h5NTTK8igMVt4u+84Zh9Ow9q82tjZTfu6I9Gnhox+LVnS6HfXusRubXTwscWF3/anRM+gyDVy+a802Bp7xIYYxwS965/IBcms9LzWdRtorawtporSNdqJZw+SmPdzyx9yTVOa3ksYzFPbRx3iuqM7ESHlc7sn2rmjjsQ5W5kvKyOmWFoKN+Vvz1sV7jxVIXIt7S2IHR3DOf8Ax41f03xHo9yypq/2x/QOQYR/wBAP1BrG1G8mh2Rpczbzyfmxx9BVWGS4uN5aUlUUsxcBh9OadWrOrG0pP5aEU4xpyuor56nrlpPbT2ySWkkTW+PlMZG0D+lSllVSzEADkk8AV5h4f1HyHcZijQFZJEYkRy46bvTBIPHWtLX9cfVNPZHltjbxkM0ds5Jc9FBJ7d68mWClzWT0PXjj48t2tTR8ReKtFuYpNNkElyjjDSxYIjPYgnqQfSqvhvxBFp2jw2ytaiQFiS74PLHtxXKbUW285o413NtRcE59T1qWx1GeGSOJH8tN3RQCB+DZFdkcNTUeV7Hm1q9So77M7SXxPIw5v7eMf7LKKhiuLzVn2Wcd3qDn+4DsH1Y/KBXU+CGTU9ES6uLOzMqyPGsyWyJ5ijHzcDryRx6V02DgDsO1ejRy+mkpI8eri5JuL/MwvC+gNodnL57K91cyebMU+6vGAo9QPXuSa2sU7FLivRjFRVkcMpOTuxmKMU/FGKokZijFOxRigBuKMU7FGKAGYop+KKAJsUYp5FGKQDMUYp+KMUAMxRin4oxQAzFJin4oxQAzFGKfisDxJ4wsPDuIGDXV84ylrEfm+rH+Efr7UpSUVdlQg5O0UV/iFBE/hS7lkZ0aApLEynBD7sD/ANCNZXgHSIrWyWewmW2ub+doTfKAzW9vDErSsmeAzO2M+/tXI+K/EF9rSgajOqgHdFaQDCJ7n1PufwrtPhFfQ3Oki1cB3s7iVXTGf3cwXDY9N8YB/wB4V8/mtfnp3ht/X62Ppsnoeznyz3/r9Ll230u48TRLYeJbW4bT77c2k31xIj3kTAbgrMAPvKCwBHYg9q5/w38L9Rg8YeTqUaPZ2Mi3BnYErdLn5Qv4j5h25q9qcWp6p8TTdXd+bfTdK1CCIBpdoiVlJQgdMMVwWPdgK9X57/lXi1MROjG0X8S+7+l/me5Sw8K0ryXwv7/6f+RVm0uyuP8AW2sLH1C4P6V5d8T9Ej0q+hubdX8meIMQTnDRtyB/wFgfwr1qs7xBoNr4i05rK5LIch4pUxuicdGGevUgjuCRXNhcR7KopPY6sXh/bU3FbnzLJI1xKXPLMeAP0FWboi2gW1Q/MfmkI9fSu01L4Va/p92ZLSzS9QElWtnBB/4AxDL9ORVK0+F/iW8ucS6bPHuOWacrEg+pyT+QJr6FYmi1fmX3nzbwtZO3K/uJfhNof9p+Jop5Ylkt7VGncOuVOPlXOf8AaOf+Amuu+M2hfadK0+9t41QQTmKTYoACuBgnHoV/Wup8G+HbPw1YS2UEqz3QdftUqrgb9uQo9AFIwPfJ5NaesaXFrel3Wmzj5LmMx5PYnofwOD+FeNVxl8Sqi2X5Ht0sFbDOm93+Z8yXUwlkAT/Vxjag9vWrqMo0uNVUb3J4A5OD/wDqH41qr8OvEFxEs1tpk80bMy7oXSQBlYqw+8COQeorc8E+BriS8F5qYCQ2UzRiFiCzSI3IOOAob3OSPSvoqEo1JcsHdnzeIi6UVOasvzPQNMtDZabaWpABhgSMgeoUA/rVnbT8UYr2lofPt3dxuKTFSbeM4PFGKBEeKMU/FGKAGYoxT8UmKAG4oxTsUYoAbiinYooGT4oxT8UYoEMxRin4pMUXAZijFPxRii4DMUYp+KTFFwMLxdr48OaM9ygD3MhEVuh/ikPc+w6//rryiZzZI9xMxuL2dss7nJkc9efSus+JE7SeI7C2bPl29qZgP9tn25/QVxOpMWkupO0KLEv1bqfyryMZUcqnJ0R7mBpKFLn6sypHednldtxJ5b1NaHhvxDeeF9Wi1KyYb0+V42+7Kh6qfY/p1qq0eNMRx/FMc/lxVbBJwBk1g0pJxex0qTi1Jbnvlrf+HPHWhTX0liupOg2yWzIPtEAJHyZXBIB5DdOPaukhvLaDUf7FRj50FqkwBbJMe4oM9+w575r5jtb26sJhPZ3E1vMvSSJyjD8RXoHgVLvS/sfjS8u5po7i9bT7tpG3ERsqhZCTzw/8hXkYjAKKbUtOi8+x7OGzBzaTjr1fl3PaRRQcg4PUUV4x7QUmPSmXBmWCU26I8wQmNXbarNjgE9hmuTvvE3ijQoUS+8Ow30hJ/wBJs7nbC3JwNrDcDj161pTpufw/mZzqKG/5Glqvhy8u2mOn63dadHPKZpY4kU7nIAJDkblzgcc1zGpWfibTm+wQajdxwMMteSSGV2J/hTpg+56Zqnf+OfF1xnydOewT/plbea35sT/Ks0eOfF06+VFPqDEn78diqkEdvu16FKhVS1t/XyPPq16Teif9fM9Q0WwtvDPh+3tmJWCzhLyO554yzsffrWF4YjcaHayygiS53XTg9QZWL/8AswpuuXuo3vhPTrHU4ktNQ1eWO2nRHGFj+9I3tlF6dt2K6XTdJubm4ty2nTCzYklpH+zoVC5+8ecdOQPxr0cplGhGpiKr1f423seTnalXlTw9JaLX0vtcoA7p47dFaSeU7UhjUs7n0CjmrkekTGc29xOIrgdbSzj+13Q/3gp2R/8AA2roJodL06xaS6ngt7FXG9bQ/ZoCf9udjvk69j+FchqPxm0TSoBaaJZySQqCFitlFrDuz3fBZh7qFJ9aurmtetpRVl/X9fqYUcqoUtaru/6/r9C5r2jf2bHAZdInR2Pmeb9tM13Go4+4oEYBJHyrk8d+lZFlqUF3P5NvdQ3S7GYsgKuhBA2up+6efboeK5a6+ImqXGppd6pYi3gYYi+zxGN4xnJKs+fM68hiQeOldPp2q2GskXFvOiykqHljBVJv9hsj5Xx+I7FhxU4bE1aE+ao209+v5mmJwtKvT5aaSfTp+Ro4pMVn3erQW2rSWxMmm7yPJg1B96SDaMlJh754PT0FWIr7lVuIXgZmKK+N0TkHHyuOO3fBr3KOPpVbJOz8/wCrHg18vrUrtq68v6uWMUmKfijFdhxDcUmKfijFADMUU7FFAyzijFOxRikAzFGKfijFK4DMUmKfijFFwGYoxTsVjHxPY2mq3mm6lcQ2UsJWSFpnCLNEyjkE9wdwI9qTkluUot7HLfE7SZRcWWsxKWjXbaz4/hBfcjfTJI/KuINoXlvIXB2TgOreh6focV2PjHxlb64o0nSW861Dq9zcgYVtpyETPXkAk+1czJIIygP8bBRXjYyUfae6e9gYyVJc5jWcImtJ7GUhJEfIz2P/AOv+dZo3Qy5IwyN+RBrT1EiPUwE4aRUB+u4f4VS1Aqb6crgjeelRE1kvwOo0XwC3ifRJrzTp1jvIrqSIxSnCSLwRg/wnn6fSu/8AAGgrqPw4uNIvcATzXETd9jBgAR64Zc/hVX4UwGz8JvdS8Ca4kmyf7qgDP/jpro/hxE0XgzTWf704kuD/AMDkY/yxXPm9oUINb3N8lbqYipF7JGH4U+IaWMh8O+Km+xalZnyPtEn+rlA6Fj2OMc9D1yK9AVldVdWDKwyGByCPUGuV8c+A7PxdbiYDyr+JcJMo5Yf3T6j0ryeHVfFfw7uvIiuJEg3cRuN8En/AT0P5GvJjh6eJXNSdpdV/kezLEVMM+Wqrx7/5n0HTWVXUqwDKRggjINeaaH8bbC4Cx61Yy2r95bf94n/fJ5H613eleJNH1xQ2m6la3JP8CuA4+qnB/SuWrhqtL4kddLE0qvwSM3V/CrSkyabcT27nJ8seW0efo4yPwNVtL8J6g0+/U9QkMKEHyUijHmexYEkD6dfWutPHBBH1qtqWpWujWUl9eyeXBGMn1c9lUd2PQAetEa1RrlX/AASpU4p8zf46HK3fi+y0vxZe6i9zaebotubWztpY3cyXEgBkcBRgBVATJIwT3rP1/wCI2p+NLOSxtdGS4EoIZ7nFw0ef7nCoh/2sZ47Va8MfDTUNYaa9vNPjN5MRdSrdP8sbSlnC7RyWwVGMcGu70/wbY2ih7hhPmEMFCeWinbLxjPPK+uK9DmpU7JK7R40lUqNtuyZ5Fp3hC81hw+rX07+UwjjiWTzWOAOjHOB0HHpXd+HfhrCl0pW2WxKkIXky8p+ZecHofmHpXbWN/pWkw3UZkETveyukduoDsoIVcd8EDtz6VMmoXEkgFrpGpCRc4RoSoILBt7Sy7RkntyaipXnL0KhShE848XaPb2wls/nmia0SQmY7iGaMHI9CCc153eaXq3hK8+02zmSLlfNVcq691dT29QeK9I8YPeLrF3FewJbjalukiSGWMfu1wrttBB5HzYx29KguXjmjjmjcN8xK4xlQVYe4P16VtSm4pdbmc4KTMvwx4vtdWt1tbtv9ITLCNsZx38s/xDH8J+bH97pS6b4dOnTTb9YuxZXTsY1hKiCRWOdpzna3bt7HPFYOu+D2HnajppVGjcyNCPlC45yh7fT8vSpdJ8Y3djdGy1xPLLEiaSWInzM/89F/9nAJ9jXRTajLngrrqmc9VOUeSTs+jR6GRyc0mKpWd7C8Ya1lE8IQOYw4d4l9Qf40/UfoL/Xmvo8PiYV43ifMYnCzoS5Z/f3G4oxTsUYroOYbiinUUDLOKMU7FGKkYzFGKfikxQA3FJin4oxQAzFc3430DR9WsEuNUuo7Frc4iu3AITP8LA8EH09eldNio7i2hu7eS3uIklhkUq6OMhgexqZJSVmVCTjJSR4ZNGqXnl2moxXlnEMtPHAYlY+gyeR6niqn2yO5uzIGAt7YFi/ZmPH+Nei6n8ItPu2c2up31shB2xPiVFPbrg4/zmuLvPhh4qt5fs0VpHcwhsrJFMoU+5DEEfiK8ueFmne33Ht08ZBq1/vOXmu2lu2uAMHOVHp6Vb0HQrzxFqUdjZIWdzl3I+WNe7N7fz6V3Xh74T/ZJFvPE9xbxwJz9nWTAb/efgAew/MVu3mt6Np+lXeleD4hPqDxsI002AyBG/vM3TjnnJrSNFRXNUdkZSxDm+WkrsXVNd0XSfD0+gaReRzXiQ/YreCPJZpG+TrjBOWJPNdzpdgul6ZZ2CHItYEhz67VAz+leOfD2bS7TxVY/anlMKI8cLzk+XHcHG3HYE/MOehI717dXz+cYmVWUY2skfR5LhI0YykndsSsfxB4dttbt3DxRs5GCHGVkHoff0Na0qs8Tqj7HIwreh7Go7O5F3bpNt2Mch0PVHBwy/gQRXkRk4+8j2ZJS91nhHiT4fXFhJJJpyO4U/PbN99Pp/eH6/WuPIaKTBBSRT0PBB/nX1DqOlW+pJiUbXH3ZF6j/Ee1c7J4TuvP3CO2kI6SnGf1Ga9ihmWlpnj18rTleGhzXwe8P634n1W8ttV1vW7SwtLRZysN4Y2DO2EBLZ2ggMfyr0yz8I+FtCuI9TJnv7uBztvL+6MzRcqQQWOxT97BHPSs74ZeGku77xPNNduNmoR2zCJVyfLiH8TA4GWPQA+9egS6HpdpBLOLKJpI0Yief94wJ4zvck54HNY16156abbegqdK0bPW3cxtN/tC/iu20+K2ktbiRB9omJ2kIir8o5J5yc4x71ft9B1CQl7zU0I7OttiRQOijeSoUc4+Xv2qfW/E+maRYme4ku5owQubSFpSSBnGRx0B71wF/wDG2NYGGiaSCnJ828mLsT3JRMnPsWrKMJz+FFOUI/Ez0/T7C3sY/wDR1y78vMQPMlPqzADJqM3saXc6GUvgIqxIC5BwSTgZ9R+VeR2HxkvoodutWPnzXNwVjlkPkW0MeBgFFyxOc/ePpzWvLqvijV45EtJbmCE8FNOj8ofdJwCuTnA9aJUJJ+8ONWLXuk+tzgeIdQWVZIXMwIEgxkGNccjjOO3Wsm/0xZN09vEpnzlk37BJ65ODhvf8DxWFDFNYXMji+vy0x3Ol45lSU45J3ew7EHiorXx9bkxiG0uJUDFZkVgwQdmQnqDz8proVN/ZMnNfaNWVkjtpIblZIJJY3ZN4Azx904JGfxrL1LQbXXywnLpLGu2OVTynJPQ9R7fyro7S+07XrNjBLFdQnhl6FT7jqpqpFa3VtJK6RRXEayFSEG12Ucj5em4Z6g8+macZNeTE0n5o4vQtLvtJukJvEhSUkoiAEy44YDONrgY4PB969MWOb+zYdQS1uWs5CESXZ169jycbTnA7VzEVrFdSLDNCHikSQlHB6bx+R/ka56b+2/DrCXTru5ubb5nkt5CXVMMcnGc9TnIwe5rvoYudO/Ja77nBiMHCpbnvZdj0dGWRQ6MGVhkEHINLiuY8OeKo9bY+V5cE4BaWN24k9+P/AEID6iumilEu4YKuv3kbqv8A9b36Gvaw2MjV916S7Hg4rBTo+9vHuLiinYFFddzjsWsUYp2KMVIxmKMU/FJigY3FJin4qvf3ttpllNe3kqw28Kl3c9h/U+1FwSuPkZIkaSRlREG5mY4Cj1J7Vz48WtqUjReHdLudX2nBuQwhtlP/AF0b734CsPVtSgu4YtW8ViWKwk/eWGhofnnA6STfpweB79Di3/xS1qYiPTo7XTbdBtSOOMOVH1IwPwArx6+YVJNxw6+b2+Xc93DZXTilLFP5Lf59juhaeNLnlrnQLAHoqRyzsPxOBWbq3hjx1dQMtv4pswT/AARW/kE+wcAkVyVl8SvE8L7muoblB94TwqB+Yxj869B8IeObPxSDAU+y3yLuaAtkOO5Q9x6jqP1ryq+Kx1P3nLTyPYw+Dy+o+WMbPzPG9Y0u90/UXh1aG5a6jGWjuZDISv8AeU5ww/z1rZ8H+J38K6iLhMtp8+FuYkHVezqP7y/qMj0r1Lxp4XTxPpLRRhVv4MyWsp/hf+6f9luh/A9q8PhYo+0qU35O09VYfeX8/wCta0K8cVTal8zKvQlhKicHp0Ot8deHZbG7+02s0M2l6xK0sUwOShYbyPcHkqf8K7DwB4ru9XaXStTcS3kEYlinC48+PIByBxuUkZ9Qc+tcp4Oz4jsp/Cd7fmKFV8+zBhVyuDlgrZBBUnI56E1kat4dbw3rVxZTXEzXEeJbe6XMbtGRkMmDxg5BA7isJ01NOjN+8ttPx/zOmFRwar017r31/D/I90qhk2Wq4/5YX3IP92ZRyP8AgSD80PrXPeEPFeravpKTTafFfNCxhlktbpBKxXjeY2wBnrw3rWzeanZ3Ns0N39r05zhle4t2Ty3ByrBsFeCAeteU6UoScWeqqsZxUka9CjcwHqcVFbTx3UCTRywyqw+/CwZCe+CKVZ0+0GBT+8RBIR6AkgZ+pB/I1jY3ueLy6jrWg61L4n07zLea81Cc2twhykwEhVo3HTGFPB7cjpXoNh8YG1mVLKLSoINVwP8AkI3Bn3HGd0a/KmOPb6VcvfCsR8GSaJHCblobdjE2CCZwCwcY6Hec/jivC5LCC/mtorVxJdSHEiSybSflJOSeARg/jXuUXTxCd1t+XQ8HEQnQat1/Pqet67q2talOkupavqymBtyIi+XHGdvUIFx0PfPFZchOrXRtIrOW4uHj8z7ZZ7V2Ht5mflOfXr7Vxlh4t16OML9vN8qqNq3ZLHYRgYbOenGD0xXdeFvHFuNIE95o+oWsDTSF7mCHzYQ2edxXkH6iuuhhY89qjsjgxGJlyXpK7Ohs/CejWLCQWSzyDnzLkmVv/HuB+AruvDUAj8OaWGLf8e8TbQdoH+js2MD61yNrqthqljLc6feQXcaoxLROG28dx1H412uljy9C09cji2X9LT/69PO+VKCj5/oZZI5Nzcnrp+p53450iKbz7SBzAJRbc8soZkXJx9SenrXniaPpralPbLLPdyRMQwjTyUIBwCc8jPpXqXjbi9fB6GzH6R1n+LLOKb7LJsAnafy/MHDbNrErkc44FZ4SlzYeU77G+KrcmIjTa3Ob0y2k0u6je10+zSMZD7ZWEpGP72K6eDVbcI7SSKiD5pDIQrJ0GW7EdBuHHriseHSUf5Wjj5IA+THdh9e1ctquk6nNdef5E1zCMxKrghVX03dCO/XPrXOoqo9WdTk4LRHotxpaSyPNBNLbyud5KtlGb+8R6+4Iz71lLG1vcOlw6qzBlYngb2O4YPcEZ5/MCuf8O399os8cV3qdjb2bEL9nkk3Kn0JPy/hx7V2sbRXJlWVY2in2lfmDJJxztI4P86zknDR6ouLUtdji9Q8Opdo2oWUv2S6hCMCnyqTgc8fdPuKl0nxZLZXCaZrKfZpoMolwDgDHH0IP/fJ/2TXRXOmz29rOieVLGykbjkMoxwx9SO5HXriszU9Lg1HTo1uYiwEhO4H5l3ZwQfQ5Hsa1hV/rqjKdLf8ApM6iC78yPJikY9CYkLKf6j6H9etFeYSQ67oxW1t3WeLaHRvKRuCOnzDIx6dKK9OOOr23TPMll1C+zX3f5HsuKMU7FGK9k8AZijFPxSYoAZiuRvJYfEes3D3Tf8SDQWLz/wB25uVGSD6qg7dya1/Fury6NozvajdfXLra2if3pn4X8uT+Fcn4p1W18JaDbeFNOKz3aKj3DsMqOQ7M/qWPOD269q8rM68klRp7y/BHt5RhotvEVNo7ebMC70bVvFuqT6ndOEMzZCoplMa9l4+UYH+160//AIQe2h4uNRKH/akiT9CxrButW1PVNzXeozNEDjliF+iqMVoeGvA9/wCJX85B9msc4NzKv3vZR/Ef0HrXnSvCN5SskerG1SVoxu2W28HWvHkarE5HRWkhcZ+m4VEuj6n4dv7XUbcJJLBJ53Uo0gHUAEAEYyMKT1rqL/RrTwhamGxQ7mjaWS4ksBPuVeu5iwA9dq847Gq8ttH/AGUBOLeyu7793BHZF/LnLYAJiK8deeMj1Fc6xDfmn5HQ8Mk+zXmemZDAEDAIyK8T+ImkjS/Fd35a7Y7oLfRgDgE5Dj/voE/jXtgUIAo/h4/KvOvjBajGj3gHO+W3Y+xUMP1U1xZfU5ayXc7syp81BvscDZXs+mXtvf2v+vtZBLH/ALWOq/QjI/GvZdU07S/HXhxZUihmE8DSWkz/AHoXZeDkcgg8Ee1eJRHMa+3H5cV3Xww8SixvW0K6fEF0xktST9yX+JPo3Ue4PrXo46k3FVIbxPMy+slJ0p7S/M5vR9VHhLX7N54msLm2kWK7hK4JjJCupA+8OdwPPTIr2zTdUs9VtFu9Ou47mBiQJIm4yOx7g+xrnfiF4euNa0+2urGET3djIZBGMbpYyuGVT6jggfWuF8GeLIvDWvXqXkV6kU0HzQJAd7Sqww204wdpYE/h6VyVIrFU/aR+JHbTm8LU9nL4X1PUrrSXS6W+0ySO0uCR5yFf3Vyvo4HRh2ccjvkcVcjs0hmup0ZvOuSpZzzjau1QB6Dk49SfWo9L1Sz1qxjvrGYSwSZAOMEEdVIPII7irdedJyWjPSiovVGavh3TzhrqOS+l/ie6laQsfpnaPoABXkjWsdt44XTLYQiNdXBjm2jyhmTdt9MgErj1GK9quLmOzgluZm2RQoZXYjO1VGSfyFeI6bZXGu+I4rO0QwwXN01zE8rgPHGr+YdwH8WOgFd+Ck2pOT0scGOik4KK1uQ+NNJ/sLxNfQRJtiD/AGiFQP8AllJ8xX8DuH4VsfDPX/7I182EkmLTVMBTnhZwPlP/AAIcfXFbXxe08btN1ZVwd72kh9m+dP1DfnXmiq6ZijYo6ESQuOqkHI/I16FK2Iw6Uuq/r/M8yrfDYluPR3PctZ8GaXqztcxo2n35BC3ln+7k5/vY4YeoNavhvxZcpNH4a19IrbUUilNrcxDEN/GsJUbQfuyAAZT8RVXw1rS+IdCs9TXAaaP94v8AdkHDD/voGna9okGv6c9nKxjfIkgnX70Eo+66n1B/MZFeMqri/Z1dl+B7U6EZr2lPd/iV/HOVvpuvElr/ACjqPxCu6XT19blj/wCQ3rGvdfuddsrifUIRBqVtPFb3ka8ASoUBYf7LY3D6+1bmv/8AH5piAEl7lwAB1Pltx+tfQYNcuFqJ/wBaHzOM1xdJlZUAkjOP7n/oT1mX/hz+2NIt7mO5ljktmkfymcmGXDHIK9iQOo/HNdFqGlT6d5Bnwd6o52/wnc4wffipdO0uJ/Bt/eveSq0aXZWJI14wWxlif5CuXB1qUHJ1NmvxOrGUqs1H2W6f4HIw6aWhD/uV+UNjy89ifb0rmtX1q/sdSksrItEqqY5I4lz5hIyGA7EcYPUGu7jhZoAFUsdhPA7bGqnrGhTy6Qddhu3ENrdNBcWwQKHViu1g46kFhlSenT0rKnNJ+8b1Iu2hX8Ma/q1ygh1aycOMbZ1IDP8AVPX3H5Vof2XDNZRSWyKkigEop2K56kHjg59uO9c22n28gErWcDOnIJb5h16HHtVKx8W69JcCS0tBNEH6yjG6PsrMepHUHqM45FU4czbjoLnsrS1NrU7WXzo1MZjKRqvznk478cflRXRWWo/bLWOfyXXeMlUIkAPpkUVn7RrSxfs09bnQ4oxTsUYr7A+JGYoxTsVneINah8P6VNfyqZGXCRQj700p4VB7k/pmk3ZXY4xbdkcj4q1pIPEE98cPD4fgAiQ9HvphhR77UGfavLZ7qa5kllmkaSWZi8jseXOc8/jXUeNYZtJtLDSrqTzL6YvqV+w6NPIcY+igED/69clXhKaqydXvt6L+rn0vs/YwjR7b+r3/AMjZ8LSaZ/aixavAZoJV8peC2wk9QBzn0xnmvbbCNorC2jdlZ0iRSQmwEhR0Xt9K8H09DDe2rqDvWeAj3yc17JaeIre3vhpWoSLBcNk28jnCXCZ4wegYdCD9R1rzMwi21Y9bLZpRdzWuUSSCRZYBOm0kxFQ2/HOMHg1k3GowfbNKuTLElyJxCYBJlyko2kYwCSDsYjHGDWtcx3EkZW3mEMnYmMP+hIrF8LQNfX95rc373zES2gmaARtIq5LNjt8xK5HUL3rz4W5XJnpTbuorqdNXDfF3adAsM/e+3pj/AL4fNdzXnPxfvVA0ixyM75bph6AKFH6sfyq8Er14mWOdqErnnMP3D/vN/M08jIGCykEEMpwVI6EHsRTIBiFM9SMn8eakr6M+YPWvAvjZPEEAsL91TVYl+bsLlR/Gvv8A3h269OjfH/hG515rfU9OCSX1qhiMUjbfNjJzgMejA5xng5IryYFkdJI3eOSNg6SI21kYdCCOhrv/AA78VGgVbbxDEzgcC+gTOf8Arog/mv5V5VbCTpT9rQ+49ihjYVYeyr/ec1p994m8OXl3bLPNpUpdJWtnjVg/GA7A54IGOD2rpZfizLeWUMem2SRahtzcNcDdEhHB2AHLZOeuMAd66u40vwx45jiuT9m1HyxhZbeYh1H90lSDj2Nc14p+G6W0iX3hnT4w5BSe0WTbuHGGTccAjHI75qFWo1ZJVY2l+H9epo6NalFulK8fx+X/AADndf8AHWoeJWj0yaKW0jSMi4S1kIScn+InghMfwnPJOc1t/DLwvetLa69dzJ9mjWVbUDO+XOU3t2AxnHrnNavhjwDbHSX/AOEi063muZpxOImO4wAKFC7lPOcEkA459q7VESKMJGqpGigBVGAoH8gKzr4mEYulSRpQws5SVWqzk/ikqnwbcMwBKTwMv18wD+RNePXKEpuXO5ORj9RXd/Erxba6w0OjadKs8EEoluZkOUZ1ztRT3wSSSOOlcTXoYCEoUve66nm5jUjOt7vRWO8+Duth2v8AR3PX/S4R78LIPz2n8a9D1UxDTLozDdEImLDGcgc4x3PtXgvhrUz4d8V6fe5xEJgr+hjf5WH4ZB/AV7D4huHlkitZXVYRdmFgi7pCxT93tQ8M24Pj0IB7Vw46jaspLZ6nfgK96Di91ocTqLXdjq1vNclsaqv2OVgQR50bqUwfZTtGfpk4yfZ59Gs7bxDpMS/PNDe3LF2Y7yqxrjIz0y1eMeK9WefSroJHcE2V4ZYmnRFkSSJhnkYCpggY5YsRzgGvdBFaSanoF7bBnFzHLMJHcuzKyRkck/7Qq6k5qC6bmChF1G99in4k2tp8vfEduen/AE2kFZVi1uPh1rO9C0qG6CnaSBkD8O9a3iH/AJBk5x/yzt//AEfJXMW/iCzg8Jatobrcm6up5I12R5Qb/Lxls8d6xpq6+Zc3ZnR6Dpv2XR2mZcSToWB7hTDLgf1rlbi2WXwZqj5bct9argAYwzRd+vavRJ1aKJYEiyFVY1G8dPKkArzCbUbxLKbTIYEe2uJrSWVz95SGAUDnuV9KdG8m2hVWorUha2VUK7RyTxj/AGmrGTw/Jp0qQSyrcRy20N0kkg3sFkXOwjOOCD+GK7LV9Hn0x4UmKlnG47eikSYI/UfnXL6Sl88lx9vn87bFGID/AHYQh2L+GSPwrog24toynZSSZXltTbN5cVnAy+oATv6Cird5HO0o8onAzn65NFbR5LamMue+h6DtoxT8UmK+oufJWI3KopZiFVQSSTgAeprzm68Qf2tq8es+UJLa33DSoZQRHjOHvJccheCFHU4J4wTXQeKppNb1CHwtas4SZPtGpSRnDJb54jB7NIePp9azrrSZ7mFBCAm5sRLHlQrKMGYY/gjGEQe2f4q8TM8Yl+5XzPoMowDa+sNen+ZzGs6eur6m2oalM8+9UXeAIEVTgIGIz5Zb+HJbgjcBnNUvE+gaZZaJBeabDMjCcxTeaxLocEbWHQEEVvhlZTHgLHJvMbOoCMrHa1wq9Dx1HbcGHBqq2nyXtnrmmxq7xCGN7VnOWcKWCknv9zaD3AU15kajjZ30X/DHrOmpXVtX+e5z/gyzOp67CXA8u2Amb6rwv6mut8d21lNoEsl2cPEwMBHXeeMfQjr9M9q4nw21wmqBbJgszoGjz1JyOM9up9j0Pt1V1fL4hm06J49jZ+eNsgNvwCQD1+QP+fBOKrERl7ZT6IWHnH2ModWS/DqHXdZ065xrt1bWkLrCg8tZT0y21m5XAx64z0rur27sfCmgtO4KWljCFVAcs2OFUepJwPqazfBANraS6YVVRAI54wox8soJI/77V/wI9K4/xveSeNdTk063umh0rT32tIgz9on7key9B759a5JR9tWaekd/68zthL2NBNay2/ryPRtCkln0q3luJFkuJV3ykdFcnJUegXO36CvFfGeujxJ4kurmFt1uMW0B9Y1zlvxO4/iK0tR8W32j6HLoaTl7u4QxSy9CkfTf7My8fmfSuWtI8LvxjIwo9F/z/Su7B4XklKo/kcGOxSnGNOPzJ6Siiu88wWkoooAaI1WQSqCkg6SISrD8RzWpa+J/EFkNtvruoqo6K8vmD8nBrOoqZRjL4lcqM5R+F2Nz/hPfFmMf2231NrFn/wBBqhqWu6xrEZi1HVry5iPWIuEjP1VQAfxqlRUxpU4u6ivuKlXqSVnJ/eIqhQFUAAdAO1FLSVoZkF5b/aYWQfe6qfevVrF5NZ0PTryWC2la+gjZ5iSB5gZ9xOT1Q7eAAdpk5OOPMK63wLf3Etnf6SCjx2rf2gkTfeeM/JMiknCnBz+J9a5MZBuCkuh2YKaU3F9S9LDJqUU6XLuss0LN5hUlgjNnPGCSUIB7nPvXXfCm9luU8PS3FyzxpYMiB3Y7SrRrgZJH8J6Vy1+J9K1Q3lzqEly07lzI8Bj8sbRuXjK+jYXshxmul+DBIuooi5/0aa9i5kDn/WxMPmHDff6jg1xvWm2v63Otr31/XY7LX7iN9LmKliPLtjnY3/Pd/auR05Fazv5QQ3+kw4GOmfKzXY6+yHS5gGUnyLc8H0nb/GuT0sf6PqAOT/pVuSPX/V/4Vrl6Tcr9n+RzY9tRjbuvzPR5xm4jX/ppEPzSSvNdPj8y+gTs01n+jtXo0lwftcY+z3B/ewdEHo/qa890ZwdXsxtcfvbbhhjo9YYN2cvR/kzfFq8V6r80db4nT/Qrn5mYgZyTnpcJ/jXnViNzz/7Map+Rcf0r0fxJxY3mf+ebn/yNEf6157pMUk9/ewxozuZNoUDJPLGnQdqckFZXqRZMIslj+7696KkjQOMkZ6fyFFFx2OuxVPV9TttE0y61G7bEFtGZG9TjoB7k4A+tXsVx/iFv+Eh8U2egL81lp4XUL8dnf/ljEfx+Yj0r6rEVlRpupLofJYXDuvVjTj1JvCWm3FtZTalqKj+09Uf7Vc/7GR8kY9lXA+ua07mxWdHQEqJgsbkHBEY6qvpnkfj7CrR55NFfCVKspzc5bs/RadGNOCpx2Rzeq6G19OpijEc0sgSIhRi3hTkkDpljxj0IHas/RLGS1SW5kyGnZRHnkCJBtTHt1I9iK7MgEEHkHgimPDHIgRkUqBgDHT6VXtny8pPsVzcx45Bpclr44uVtvMSK2dpy0YBKIQDkDvgt07gGut0ywea6hjjvrOXbsKi2B3EKHAJ5IUfOc/kK6Kz8NWlrf3t8Wd5rt1JPTYiqAqj9Tn3qxdy6d4esrnUZysEES75Xxyfb3JPA9zXRUxTnaK7JHNSwiheUu7Zynj3W4/BenTtZybb6+t4rS3GfmRU37pPw34HufavN7XxStnpMFpZW5EyJh5JMbVbucfxGt/4keHNVuNOTxPqe6O6lKObPtaWzFhGh/wBoEZb3evN69XCUIez11fU8nF4mftPd0XQ0YZRd3TCWRpGfLu7HlzWnWPa2cjxC4ifEitwp9q07ecTpnG114ZT1U11s4U+5LSUtJSGLRRRQAlLSUUALRSUAg9CD9KACiiigArb8Duy+L7CINtF3HPav9GiP9QDWJXQ/Dy0a88bWJX7tpHLcufT5Sq/q1ZYhpUpX7M2wybqxt3R21/ol1Z4tpT5tpdblV0mJaGYkOpGVBXGw7SCcGrHwUaNPE+rWiOJBEROr+WE3CQwgnaBgcxn866O9tEvrV7d2ZA2MOv3lIOQRWZ4Yso/D3xNs/KmlaHV7J4AsjbtrwujhQepGzOM5PFeLRq80ZQe9j28RQ5WpLZM63XlP9jzHC/8AHvAeB/03NcroygyXqnobi0P/AI8o/pXV68P+JNMP+nWE/wDkc1y+inN1dD/ptZn/AMiH/CuvAuzl6P8AI87HK8Y+q/M9DI/0qL3ltufwevN9N+XWbTAz+9jH5SV6G1zEJ4iHOfNteik929q8+0z/AJDlkMdZ/wCT1z4Z2b9H+TOjEK6XqvzR1viM5sLw7H5gmPI9GhNch4LiZ/E1ztQnEuW9gUP+Ndn4i/48LrPXyLj+URrC8AwIt/rEx+8bmCMfTYppU5Wpy/rqipq80YtsMR9PT/0EUUkTbQRn0/kKK0JOnvryDTrKe9uW2QW8bSyN6Koyf5Vy3gq1m/suTVrxdt9q8pvpgf4Q3+rT6KmPzNS+PydQXS/DiEj+1bnM+O1vFh5Pz+UVt8YwAAOwHQe1d2eYj4aK9WcXD+G+Ku/RBRRUc08dunmSvsQdWIOB9cdK+dPpySkpI5UmjWWJ0kjbo6MGU/QjinUANkkSGN5ZXWONFLM7HAUDqSfSsHw9aSeOddtNUu4SNBtnd7G3kBBu5FU4uHH90HG0Hr1+uRq92/jJpYIC6+HrYt5swyP7QlXJ2Ke8akcnua9N0iMre2qR7UCwtxt4AAUYHp1r1cNhlGlOrL4kvuv+p4uMxjlVhSh8Levnb9DlviFDHfDULeUZSW12Hv1Dc/mc1846tplxoup3Wm3a7Z7WVon9CQeo9j1/GvpHxWjG+nQnJ2Qr09Qv+Nea/HbQVttZttZhXi6Ty58Do6khSfqox/wGu/L1+7b9DzsdL94o+pwmlNm2YejmrTRqzh8Yccbh6eh9aztIkw8kfqAw/CtOup7nOthkkyw8uCF/vYyB9aVJEkGUZWHsc06q0unwSHIUxt6pxQBZ/CiqDafOPuXTY9yRTP7Nnb79wD+ZosguaDzRx/fkRfqarSXtvk5uWx6J/wDqqNNJjB+eRj9Bip1sYEHyIoPqw3fzo0DUg+12jHhJZT7gn+ZqZLg4wlpKB9AtSiJh/wAtXH+7gD+VHlf9NJf++qAFjd2+9GU+rA/yp9IBjux+pzS0hiMyopZztUck16B8IbRoTdX0y4kv0BjB6rGp4/PJP4CvKLySa4uPs7Eff2hV6c17doBW01G1jXAUfusD0xiuLHytT5e56GWwTqc76fqdnWNr0x0/UvDmrDA+xavbhz6Ry5jf/wBCFbNYfje1a88JarGmfMS3MyY6hoyHH/oNeJQdqiue7iFenI7TXkKaVcKeq2sX/o41yuhjOoTgHkyWh/8AIzV01/cnUvDn22NkMVzp1vMpwckM4b+tc9oSEak2SMmS36f9d2r0cHo5X7P8jxcZrFeq/NHduSJYeT/rLT/0Jq8+04E+IrHv/pD/AKEn+legzfLJEf8Abtf/AEM1wWmDHiWxXPW4mH5Bz/Suei7X9P0N6qvb+up1fiH/AI8bn/rjc/8AoMdY/gPH2nVh3+1Wx/8AHQK2vEH/AB43P/XG5/8ARaVjeBhtu9TYZ+aa2HQ9ckUo/Ayn8aOYkG1yKKfdKEmZfQkfqaK6EYj4ydT8d6pd8mLS7ePT4/TzH/eSH/0AVuVgaBG2la74k0W7eT7amoyXY80YaaCQKUk9xxjjpW9XNj6jqV5S/qx35dSVLDxgv6YtAJHTiiiuM7TIv9EdZHvdHkSyv87mGP3Fz/syoOOf74+Yep6Vl2t9P491B9ASO50m2twv9sM/+tXJx9njI67sEl+m38q6usLVby48IatH4ssg3khVttViUZ8y3z8sgHdozz9OK6aE7ys9+nr/AFt5nJiYNRbjt19P63N7xDojNBFZaNp0otYLYwwxwQsEQfNhRke/61e0C21SyvnvNShvEhEOxRIUwpLL0AxjgVIPGVpKVZdQkkQruDQ24IJ7LknuOfTpzVbUfFUU9l5cNzdC5cgCGS3Ujbnk5AIrZSqcvJ3OJxhdS7EOu+G9W1a8mmtrbajlCrPKinAC89T6Gs/XfhzqniXT72yu2tx9oiCxFrgkpIpJVuh4yR+Gat6frGqm8tbdtQniieRUJZVCqueewxwK1Na1qytYP9G1WS4uXGVAlGFHqf8ACmp1I2SYnCEtWfJYjm0vUnguo2imgkaKZG6owOGB+hrYroPi3oMo1EeIkG+O8YJcMq4Cy44Y44+YD8wfWuW0+48+DaT86cH3HY17kJqcVJHjzhyScWWaKYZUBxuBPoOT+lPBz2piCikJA6kD68UtABRRRQAUUUUAFFFNkcRoznoozQBW0eAX3ii2iP3TcBj9F5/pXrFvIYriKXurq36141pmoy6XqEV9EqvJGxba2cHIIIOPrW5H43124k+RrZEHXEOQv9a5sTQnUatsduExMKUXzb3PoTvxTZYVuInhblZVKH6EY/rXlml/F3U4Nq6nptteRjgyWjlHx/unIP6V3nh3xjo3icEafdf6Qo3NbSrslT/gPce4zXiVcLVpayWh7lHF0qukXr2G+E/FQl+Hlhp72khngtRYyP5gABikI6degFWrC6NpfedLbyFMxH92Qx+WXce47Gud0+2j0nXdZ0qWUxxPKNRtRvAykv3wM/3XB/OtgFy4VLkMCCeQp/liu1StJyj1/U8uULrkl0/Rnbf8JLpU/l4uWiKvb8TRsn3XyT0x0965jTTHJ4psCsiMPtU5BDDkFJcfzFUwLgc/uuuM4K5H60xi7Myvbq23GfmB7Z7isowSvY0cr7neeIYtljcfLgeVc8Y/6ZL/AIVkeCG/f6kuOklo3/kRx/Subjnkii8s/a41IKnbIcEHg9D3HFW9M1WfSJJZLeYAy7NwnjyDtJI9D1J70uS0Wh812mUtTUreyjJGHbp/vGiluEkvJWmLw5YknaDjJJPr70VqmZtFDxg8moTW2tabbW1rqun8xJHuAuF53RMW5IYHj0P1re0jVbbW9Ng1C0YmGZdwB6qehU+4OQao654ia+vFe9nJMjfu4S2VjX2H5ZPU1g219H4W1Z7xXT+xdSlC3BDDFrcngSY7I/QnpnBrOpS54abr+rG1Cuqc7N6P+rnc0lFFecesLTJoo54nhlQPHIpR0PRlIwQfwp1BoA5rwJpdrBLqHhzU9Tkhn0wh7QM8aC4tW+4QzDqpyp9OK7rTLTTPD9m0i6q1tv5fZcRysx7DITJ+nvXCeMrQWcll4njs0vJNJYtPbsOJ7Vv9Yv1H3ge3NacnhufU1XUrW80yyhmCSwQQ3RKhSMhixHOQenT2r0eZVIqbe+/r/Wp49SLpScUvT0/rQtarrP2q8862e6kxgbryU9B6KmNg/WrVh4sjjtrSa8ukhWUb/Is1EzD2YsxcfSjT/DMUsZju7W31MHrJFeEc/wB3arAAfnmtW08GWtkxNvNdLExz5I2Hn0LEZI9s0m42sQlN6owfivruny/DLWtoE4dY4USQYIdnXDYPp1z7V836ZFE8bMYyWBwSTwa9D+Knjy58SX11oNkyQ6Pbz+UdqgvcvGeXZuygg4A+prgkgaALHFOyg5wCoNerhKbp07PqefiZ889OhMBKBhRHGvoBn/Cl8rP3pJG+h2j9Kj23I/5bRn6x/wD16M3X96A/8BIrpOclWJE5VBn1706q/mXWfu25x/tGjzLr/nlD/wB9n/CgZOc9hn8abvkH/LIn6MKj825/54x/9/P/AK1Ne4mjXc8USj1Mn/1qLCJfMf8A54P+a/40eae8Mv5A/wBar/bm/wCeaf8AfR/wpftr/wByMfUt/wDE0WAsq+7+Fx/vLior5S1pKB6ZpVknYBlWAg8ghif6Uj+cylWMQDfLwCetAGJUkFzLbkmMgZ6gjNTTWQhjkIclkwfYqeP51Uq9ydjYhmjuVcxKqvxuDDr+VT5aORZo5JI5ojuSSM7XQ+oI5rLgEiOTGR5qDI9JFrREitGs6Yw2Mn0HfP0qGi0zph8QLlp9LvdURpLuwk8s3UYAFxbvw6yDswwGBHB56GvaND0zRNUPl31yEncFliG1MIMckkdTnOPSvnJgzMQCCrdc84/+sa7/AME/FjUNCs00LU3iubDIS3ublfMa0HZDnqnoT936dOGvh/d/dnZSxD5v3jPTNe0jStFvLGSKL7RaOpklWR8h1BA4IwRxk/gKztbs7SC/uxZIEijY+XsclSAOCOeQazbnVUlmkklYkOmCEi2qD04AAHT0qx4T06LWxPbLIbNIYvmLgMzduBkVx2aV2zp503ZEUEkd2XaCUhUYDC5ODj3Pr7dqnBuArFZJHC9WMWQPYkDj8a6zwt4T0mHTp/OghvC1xJieRAGKjA4weBnPQ1keIgmiaittpMlzbxSgeciTvh2ZTjgn0C0uZN2RXK0rsxIrq4KlovsbqxJyGPWiucvxcW13LHHbXOzcSpjBIPr0PrmitvZnM6zTtY9ct9H8NaSQx02O2br5l1CxP/fTZ/nWncRWur2E1nLb293p86GJ1WQMjqRyMD/PeoNX1+PR4t1zKFncZjtbf5pZPxPAHqcYrz288W3lhqL6vE0Jnf8ActCp4CHkcdSQR1PPP4VyxjKWp1ylGCH2sdz4O1VPDepyvNZy5/sm+f8A5aoP+WDn/novb+8MVuVzWo6pqPijw+ul3mkyTWufvpBIZFYHIcPj5SOxHPr1NVfDniqW3uo9F1ydXnY7bW+6Ldf7L/3ZfY9fr1mtQclzrfr/AJ/5/wBW3wuLjdU5fL/I6+lpKK4j0gZQwIYAgjBB5BHoay/BerxeD9Sl8K38gispt1xpE7DOVJy9uSOSVJyvsfpWpWbr+jjWrDykma2u4XE9rdJw1vMv3XH8j7VtRqKL5ZbP+rmGIpOavHdf1Y6e5stFv72KeS4xO/yIgQLvJ5OA68k/0pbrR7Cw0+7uLGxEt5FBI8QbJJkCkqPTqBXn1v4q1TXpP9OaSPWbGdBcW6nAiKkHcg6BGAyD3zjmofGfxX1XQLeLTdPkjGp3KDDumTAp/jOeremfr6V2xozclFHkSrQje6PHbR94jyxZ/LJb13Fuc+9S9Zz7KP1P/wBamzwLNcFpGkeVy0ssxY7mJPJJ9yc1DJCY0WWK4nETNtMpBMY9t2MZr2zyy5RVVlnTGy6V88/Mo4HrkUIb0ruAhI7A5BIosFySE5aU+shH5YFOhbemf9pv5moLadI48SuqSbmJUnGOabDPKkSj7LKw65HeiwXLbLnozL9Kai4vLXc7MDIeGx1wcdqh+1v3tZ/yp1vP5l9bB4njG48uMA8dKLAmSRvcuCXubhHDEFcgbeenT0xT0knjliP2mZgXVSGIIIJx6UxIZ4UCfZJiR1K4wT69aekU7yR7oHjVXDMzkYAH40tBq5AkCNvzu4kcABiB949qSeGOOIyKpDKQQck9xTUuJMv5dtJIpdmDDgEE024lnaPa8AjRmALFunNVqToP1DiN/dCP1FZNadyBfOscMy8BifQ9OKzGUqxVhgg4IpxFIkWV4ZEJHMZyPoa1lCocDBjkOQPTI5/Csltzwq20YT5Cc8+39av2c2bPIG5ojjBoYRLC7eYjuOzB59O1KxViMqCkgwSf0H86QjZcAj+MEHPt/wDrobJSQZ5Vsjv05FQWej+B/FV/rNh/wj+oajPIbEKbfeFJMPQAEjOVOB16EV2ep6ZcI0RttMkkjKZYyyRylG9tuDg/SvFdB12XwzrdhrkA3NaSB3Qf8tIjw6/ipNfTsl41/BDcWL3PkSRh0lQJtdSMhueehHQV5mKhySutmdlBKpFpvU4W11PxFZxxQQRzRwRtv8kLuRe+MAHIzzjpV+Lw/e+IppLvUru8WVyMBbcspwByc7QPoK7W0nmKKkiSjC/6x8AsfccfypZLbdIX8+5XPYTED8q5efsdKo93dHHv8P59x8u4g2dvk2n8Rzz+NFdtgHrk/jRS52P6vDscT4f0NtevpZ7qR5IEcfaHcktM2MhM9ehBPoCAMZ47SKCOwBVbeJYx0kiiClf94AfqK53who/ibRFljumsWtpWMpSSRjIshxnBUEc46flVl/GlrBfyQ3C4hjbC3UJLIfUEYzjOfmGRx2oneT0Lg0ld6G1d6vZabD5l5ewxjGRhslvovJP4Vw/i278NeKbaW1udEuLouMfacrbuD2Ibljj3FY+p6nA17c3MjRiR5GfCkE4zxj26VEsn2ovHAwOw7WkBBCn09z+laQp8upEp82hn6V4nufDV7Ho/iK4862YAWupt2BJASY+vGN/Q967frXDa7pdsLSWWa4eSVwRtnwyyDH3duOB9O9Z3h7xDe+FIVju1ludDGBu+9LYe3q0Y/MfzmthlNc8N+3f0NaGN5H7Ort0f+Z6VRUdvcQ3cEdxbypNDIoZJEbKsD3BqSvOZ6yMDxJ4envp4NW0mSK31e1+VGkyEuI+8UmO3oex/Tij8Jtd1bVJdU1fWrSO5ncyP5UbSkZ7DOBgDgfSvVaK6aeLqU42izlq4KlUlzSRxuk/CvQrCQT3nnapMMf8AHyQI+P8AYXg/jmuk1a/sdE0ee4vFRbKFMGIKMN2CBehJOAB71e/L8a8W8beIo/EOtSNZs32CHCJhjtndcjzcdOhKg9cVpQhPFT996Izrzp4Sn7iV2c/diK7uLmdbaG0FxIZPJgGEi54Uew/XmohKUIWbAJ4Djo3+BqWhlDKVYAg9Qe9fQLTQ+bbu7gQD1AP1FFIieWu0MSB0z2paACmyRJMu2RQy+hp1IWUdWUfU0AVYbSNlbcZDh2H3z0BpJbOFXiADYL4ILE5GD/hViA5Vjngu386Sc7XhOCfmPAGT0NO4iUDAwOgo6jnmmK7MeI2UerED9KfSGMkTeuBgEHKn0NT6Xp1jqt+tveoyfalKJIhw0cg5HscjI59BUdMkkdCrRHEqnzIz/tKcilJNqyKg0pJtXKOsaJPoV49tdHKspaKRfuyDt/8Aq7VHprAiaMjOVzj1ru/FsEWueFl1CIDMaLcofQHG4fr+lefae2y7T3ytTQqOpC73RpiKSpTtHZ7GlICIoix5UrlvT1NPb5ZEPr8v+H8jUbZa3mQct8w2+npTpiGgEiHO3DKR/P8AKtDESYiGMt1VWBI9FPUfrXvXwQ8Q/wBpeEm0yaQGfSZfIGTyYm+aM/8AoQ/4CK8HnCyRyR8HKZ+tdp8CNdNt42FkWwuoWbRMvrJH86n8gw/GufFQ5qT8tTfDz5ai8z6FjYMSrMjsOoC4xT8IvzYUY6mjOFLH7o71z134y0y0nRZbhvLYMHR15XD7MbcZ7MeewHrXjJN7HquSjudHkHkdKKydI8Q2mq2YuRPFFlipRpFXbjt8x5x0z0znHFFDTQKSeqKfibxb9jtRaYWKefC7xnKKeMgep6AgkDmsfRdAl16ye5juhZ2wISOYx7t+CQdvI4GAM9Pyo8QaZrOqalLcQ6bEkUneV1Y4AAAA+gplv4j1/Q9KSweOwdrZPLV1DB1UDgYxtJx371qlaPu7mLl73vbEd/8ADrQdJRZb3UbqWRuVijRFL/nnH1rAtbOw82VoopF2OwG0nhR0yRwP0rbtI73Um+23lvNJuPzRyq4aQ+5HIX2HX26V08sGo6np72J8mytZEKNHFBjKkcgFjx9QtU5taNkOlGXwqxx9n4WXVzILS2jdkxvczBdueeSST+lW7HT/AA5YzyW11aLPIgG6RZRMuT6Ff/1+tb+n+GbOxG52aV0GACd2FHYjvWtFDbqgCwIoHTEWAPwqHNjhQtr1OAvvDtx4a36r4Pi+2aaTuu9GUkY9Xt89G7lOh7eg0dH1qx12zW80+cSxnhh0aNu6svVSPSu1wMccV5R8RNW0zwJ400zVok2vqcTpqMUQ/wBZGCNk2O7g5+oBqXT9tp9r8/U66db2O7938vQ7CiorS7t7+2iurWZJ4JV3JIhyrCsbxj4qi8L6b5gCy3s+VtoSfvN3Zv8AZXv68DvXHCnKUuRLU9CdSMI87ehz3xN8Vm2hOgWUhE86A3bqeY4j0T/eb9F+teagAAADAHAAp0sss8sk88rTTysZJJG6ux6k02vo8PQVGHKj5fE4h1puT+QUUUVuYBRRRQAEBhggEehpggh4/dR/98in0E7QT6c0ARWwHkjAwCWP6mlk5mhH+8f0/wDr0Wwxbx/7oNNkVnnQK+whCSQMnkgUxEjyJGMuwHp70iM7nO3avv1P4dqEhRDuAJbuzHJP40+kAVHPkRlx1Q7x+H/1s1JSMMqR6g0DNbRdWiPgnVoXORbCSNM91f7v6k1xULFZoyD0Yfzp0d1LFay2ytiKYozj1K5x/M1F2op01FyfcqpV51FdkboX97JxywGD+lJb8wpt4AXb+PSljYlImySCBn34psKjG3/nkxX6j/JoJC3GYIs4xtwc1P4AvhpPjvRLlshY71Fb/dJ2n9DVeMgRgnPEhyPQ5/8Ar0nh2B5vF2nxry32xD+TZP6CiXwu4J2aaPpHWNctroAWwvFlQfJLGdmPUdcEezAj2rkpNLjlmmncbfMGDu5I981buLxbdSxBz29CfSqF9cSsrxDe6kb4yozuHIx9ef0FeNBNbHVUqOW5ai021WNQYI5MD7zCiqUOptHGFeDcw7sSP5dqKq0iND1eWaK12+YWLucAAdaSC9hncqoZSO5Xg/j0z7VM6k8E4x6qDQXbtk/U4rmPWHFsY+9+FHY00sewpSfQZNACKiIcqir9BilzTdxB+baB9aXjOQc/jSAU8jqfwr5h+MWsf2x4/wBR2tuis9tmhz/cHzf+PFq+mbm5S0gkuH+5CjSsfZQSf5V8mWs73r3N7NzJczPKx9ycn9Sa9DAR95yOLHS91RLPgzxpq3hW8C2n+k2sjZktHbCN7g/wn3H45qzqmqXmtX8t/fyiS4k4+UYVFHRFHZR/9c81mFkjmkcKF4Chthx6nOKfE5kOftEbj0QD/Gu/2cebnS1OH2s3Hkb0JqKOlNcOR8jBT7jNUSOoqs5vE+6sMn0yDTP7QaM4uIHj9xyKdhXLlFNjlSZd0bBh7GnUhhUdw22CQjrtIqSop+Qif3nA/Ac/0oQiQDaAvoMVHH880j9hhB+HX9TRLIxbyo/9Yep/uD1NCw4QKzHaP4RwPxPU0wHGUbtqje3oO31PanDOBnGfaqz30EREcYMjdljFAjubjmZ/JQ/wIeT9TRYLkz3CI2wZd/7i8n/61NupvJt3c8EjAHuaCn2aPbbwbie2cD8TVdrOe6cNcuFUdESgDKoxxVi9jSK5ZIxhRjj04qELmNm4yGH65rQg1bJma1iwehwfpzUkeRJImQAGDfmOlV9NbNsyg4ZWzUzERySt1Hyvg9u1Zs0RHMWS3uQOcNkH64P6V3/wO8HnVdRuvEF5G7WtophhwcF5mHJB/wBlT+bCvOtQn8ozQr1fBJ9OP/1V9T+BrW3tPB2ixW0EcMZs4ZCiDA3MgZj9SSSfrXNi6jhTsup0YWmpzu+g+bQ7IQbodPS5bniWQ1k3ul3cjGQ2MFuv90MP8f6V2HJoUsByAPoa8i7PQlSjLQ8+8h14+zuP+A0V6Fk/SinzGX1ZdzkbPTdYYmMTNbhjlgZOn4DpW9Y6fJagb7+5mI5IZuCf51bAC8AAUuaTdzaFNRFLgDJIA9aTBKjLZPXIGKMgc0E80jQU4PUZoGMYpuaZLKkMbyyOEjRSzOeiqBkk/QUAcJ8XPGbeH9KTR7Ly2v8AVEdCWGRDBgqz49TnA/E9q8Hty1nEsUkLlU/jQbgf6itvxLr7+KvEV7rThhHM2y2Rv4IF4Ufj1PuazHjDnOWU+qnBr2sPS9nC3U8evU9pK/QjtZUaJQHBfqwzzk+1SPEj/fjU/UVG8LN94xyj/povP5ihYMdC8R/2XyPyNbmIv2aMfd3p/uuRS+U46Tyf8CAP9KaTLGceaG/34/6ilSVjJ5TqA23d8pyMUAOVZAeZFI/3Mf1p9FRyQrJyWkX/AHWIpAI1rCzbguxv7yHaacokTgnzB69D/wDXqFrST/lndzL7NzULrqMX3ZBKPoM0wL9Ubq6VLgDzCuxf4Rk5Pp+H86rnVLgAqVQN0zjpVNiSSSck9TTURNl46kVGy3hC5PVuSTQYZp/mu5xGnXaTz+VQQW1xJzErKP73QVbj0kdZZCT6L/jT0QtRUurK0XEQLHuQOT+Jpy3003+ptWI9WPFTx2kEX3Ylz6nk1NU3RRCi3DcySIo/uouf1NLPJIifuoy7np6D61JS0gMS7tpICrSMGL5JI9ahGPLbgZBHOea1tTUGBXYZCOCR7Gstx5RePg8gg/5+taJ3JaLGnt8s6DqUyBU1zOih+eJYRtHf/PNVLSUxGVtpb5COO1RO29s4A4AwPYUW1HfQdJJ5xdn+8VwMevFfXvh+2lsfD+mWsg/ew2cMbAnuI1Brw74KeArfxDeya9qHz2unzKsUBXImlxuy3svBx3JHavoDPrXlY6qm1BdD0cFTaTm+oheTsE/On5NNzSEnPQYrgO4fmim0UAMzmlz7ikx27UYGMdqAFopuF9B6Uv8AKgAzWV4r0q413w3qel2k6wT3du0SSNnAJ7HHY9D9a1Cao63qiaLo97qcn3bSB58epUEgficCqje6sKVrO58wy77K9n068RYLu2kaGSPcCAynBAI4PSn1VNst3F511kzSkyySdyzHJP61XhS7Q7YZcjaH2v2B6CvfseFc0qKpfbLiL/XWrfVKcup25+8XQ+jLRZhctkgAknAHJNUrF2nnmnYEZwAPaie6juVWCB9zSHaSOw71NaqAshAwC5x9BwP5UbICeiiikMbI6xoXdgqjqTWZd3ssijYDHG3Q92q+bfzHDzHfj7q/wj/GsvUJfNuWx0T5RVRJZWpysUYMpwR3ptL0NWSXYtVlXiQLIPyNXYL6GfgNtb+63FMtGjvIP3iIzrw2R+tD6Zbv0DJ9D/jUOxSuW6Krw28kGAs5dP7rj+RqxUjCikooGRXi77WUf7OfyrIlXMSN/EvyN/MH8v5VuMu5SvqCKxLhcRwP/eTB+o4qoksiDsoZQeGGD70KpYNjHyqW5ptdj8PPA8/jDWo4dhXTrd83s3YJkYQH+82MY7Ak05zUVzMIRcnZHv8A4E0e20LwjpdpbQtEDbpNIG5YyOoZiffJ/IAVtG6gCljKoA4Psfekkl8tP3UZcjgKnQf/AFq57WFv5lBmtVHOA6cuR6HHUfhXzzfM7s9qT5I2SNqHV7SfO2UdQAO7EjoBVzPtXHWOiX8riVBJBt7t8p/DNdNZpNFGUkkLnszNuNJqwU5ylui5uxRTV6UUjUM0cU09aM0ALQaSg0AIa4X4zXxtfA01urENe3ENtx6Ftx/RK7rvXmHx1kI0vRIv4WvmY/UR8fzNb4dXqRMa7tTZ5HPymwfxkL+Hf9M0RjM0ze4UfgP/AK9D8zxD0DN/If1p6qFzjuSa9o8cWkKg9QD9RS0UhjcLGCwVRgZ4FMtV228YPUrk/jzRdHFvJjqRt/PipQNvA6DigQUUUUDI55fJheT+6OPrVDQdLl13W7HTI8l7udIsjsCeT+AyaXVZvuQj/eb+ldz8CdE+3+KZtUdcxadASp/6aP8AKP8Ax3eaU5ckHIdOPPNROT8eaPHoHjHVtPhTZBFcM0KjoI2+Zf0IrGggM7FFPzbSQPX2r1H4/aKbfWdP1hF+S7hMEhA43xnj81Yf9815bDKYZVkH8JzToz56akFaHJUaH28zWswbB44ZfattWDqGU5UjINVruyS6G9MB8cHsfrVexme3kNtMCuT8uex/wNU9SFoaVFFFSUFJS0UAHvUWmaMdd1Kw0pZ0t2uLw24ldSQm48ZAqSpdDlNt4g0+UdY9StnH/fS0NuzsCWquekeHPgFb2moLca5qMd/bJyLeBGj3n/abOQB6Dr616npum2OjWaWen2kNrbJ92KFdoB9fc+55qy/DEehIozXiVK06nxM9mnShD4ULnNAPNITQKyNBc00ccYApaKADNFKKKAG0daKKACiiigBDXnvxvshP4LW9BxJYXccq+4bKEfqPyoorbDv95H1Mq/8ADkeK7g80DgYDI39DU1FFe2zxhKWiikMiuORGv96RR/X+lS5oooEGaSiigZgzymaZpD/Efyr6H+DGjx6X4Ht7oYaXUZGuHI7AEoo/AL+poornxztTXqdGCV6j9Cx8XtIj1bwJfu2BJY7buMn1U4I/FWP6V829KKKWAd6bXmPGr316Gxp0pktgD1Q7c1LNBHcLtcZ9COooorqe5yrYkA2qBknHc96WiikMTNFFFABmpdGTzfEenRf37+1H/j4/woopPZjjuj6jZtzMfcmm7qKK8E9wM4pe1FFABR1xyaKKAFHzDNFFFID/2Q==";
+document.getElementById('npcAvatar').src = NPC_AVATAR;
+document.getElementById('npcAvatarVictory').src = NPC_AVATAR;
+
+const puzzles = [
+  {
+    title: "Cadeado do Norte",
+    desc: "Responda às 3 perguntas sobre a Região Norte.",
+    digit: "1",
+    quiz: [
+      {
+        q: "Qual é o principal bioma da Região Norte?",
+        options: ["Floresta Amazônica", "Caatinga", "Cerrado", "Pampa"],
+        correct: 0,
+        hint: "É a maior floresta tropical do mundo, cobrindo boa parte da região."
+      },
+      {
+        q: "Qual atividade econômica tradicional está associada ao extrativismo na Amazônia?",
+        options: ["Extração de látex, castanha e madeira", "Cultivo de trigo em larga escala", "Pecuária extensiva no pampa", "Mineração de carvão mineral"],
+        correct: 0,
+        hint: "Pense em produtos retirados diretamente da floresta, sem plantio."
+      },
+      {
+        q: "Qual é um dos principais problemas ambientais da Região Norte atualmente?",
+        options: ["Desmatamento e queimadas na floresta", "Desertificação do solo semiárido", "Poluição por indústria pesada", "Erosão de dunas litorâneas"],
+        correct: 0,
+        hint: "Pense no avanço da pecuária e da agricultura sobre a floresta."
+      }
+    ],
+    memory: [
+      {a:"Floresta Amazônica", b:"Maior bioma da Região Norte"},
+      {a:"Extrativismo", b:"Látex, castanha e madeira"},
+      {a:"Zona Franca de Manaus", b:"Polo industrial incentivado na Amazônia"},
+      {a:"Baixa densidade populacional", b:"Característica demográfica da Região Norte"},
+      {a:"Desmatamento", b:"Principal problema ambiental da Amazônia"},
+      {a:"Rio Amazonas", b:"Principal via de transporte fluvial da região"},
+      {a:"Povos indígenas", b:"Grupos com forte presença na Região Norte"},
+      {a:"Arco do desmatamento", b:"Faixa de avanço do desmatamento na Amazônia"}
+    ]
+  },
+  {
+    title: "Cadeado do Nordeste",
+    desc: "Responda às 3 perguntas sobre a Região Nordeste.",
+    digit: "5",
+    quiz: [
+      {
+        q: "Qual é o bioma predominante no interior semiárido do Nordeste?",
+        options: ["Caatinga", "Floresta Amazônica", "Pampa", "Mata de Araucárias"],
+        correct: 0,
+        hint: "É um bioma adaptado à seca, com plantas espinhosas e caducifólias."
+      },
+      {
+        q: "O que caracteriza o fenômeno da seca no sertão nordestino?",
+        options: ["Longos períodos sem chuva, afetando a agricultura e o abastecimento de água", "Excesso de chuvas durante o ano todo", "Temperaturas extremamente baixas no inverno", "Furacões frequentes na costa"],
+        correct: 0,
+        hint: "Pense no principal desafio climático do interior do Nordeste."
+      },
+      {
+        q: "Qual atividade se destaca no litoral nordestino, impulsionando a economia da região?",
+        options: ["Turismo", "Extração de petróleo apenas", "Pecuária de leite", "Mineração de ferro"],
+        correct: 0,
+        hint: "Pense nas praias e no fluxo de visitantes durante o ano."
+      }
+    ],
+    memory: [
+      {a:"Caatinga", b:"Bioma predominante no semiárido"},
+      {a:"Sertão", b:"Interior seco do Nordeste"},
+      {a:"Seca", b:"Longos períodos sem chuva"},
+      {a:"Fruticultura irrigada", b:"Atividade agrícola no Vale do São Francisco"},
+      {a:"Turismo", b:"Principal atividade do litoral nordestino"},
+      {a:"Desertificação", b:"Degradação do solo por uso inadequado e seca prolongada"},
+      {a:"Migração Nordeste-Sudeste", b:"Fluxo histórico de mão de obra"},
+      {a:"Polígono das Secas", b:"Área historicamente afetada por estiagens"}
+    ]
+  },
+  {
+    title: "Cadeado do Sudeste",
+    desc: "Responda às 3 perguntas sobre a Região Sudeste.",
+    digit: "7",
+    quiz: [
+      {
+        q: "Qual é a principal característica da Região Sudeste no cenário econômico brasileiro?",
+        options: ["Maior polo industrial e financeiro do país", "Menor densidade populacional do Brasil", "Predomínio da pecuária extensiva", "Isolamento em relação ao restante do país"],
+        correct: 0,
+        hint: "Pense em São Paulo e Rio de Janeiro como centros econômicos."
+      },
+      {
+        q: "Qual bioma original foi amplamente substituído pela urbanização e agricultura no Sudeste?",
+        options: ["Mata Atlântica", "Floresta Amazônica", "Caatinga", "Pampa"],
+        correct: 0,
+        hint: "É o bioma que cobria originalmente boa parte do litoral brasileiro."
+      },
+      {
+        q: "Qual é um dos principais problemas ambientais das grandes metrópoles do Sudeste?",
+        options: ["Enchentes urbanas e poluição do ar", "Desertificação do solo", "Avanço do gelo polar", "Erosão costeira por furacões"],
+        correct: 0,
+        hint: "Pense na impermeabilização do solo e na frota de veículos nas grandes cidades."
+      }
+    ],
+    memory: [
+      {a:"Mata Atlântica", b:"Bioma original bastante devastado no Sudeste"},
+      {a:"Polo industrial", b:"Principal característica econômica do Sudeste"},
+      {a:"Região Metropolitana", b:"Grande concentração urbana, como São Paulo"},
+      {a:"Enchente urbana", b:"Problema comum em grandes cidades do Sudeste"},
+      {a:"Poluição do ar", b:"Consequência da industrialização e frota de veículos"},
+      {a:"Êxodo rural", b:"Migração do campo para as cidades"},
+      {a:"Desigualdade socioespacial", b:"Contraste entre bairros ricos e periferias"},
+      {a:"Ilha de calor", b:"Fenômeno urbano de aumento de temperatura"}
+    ]
+  },
+  {
+    title: "Cadeado do Sul",
+    desc: "Responda às 3 perguntas sobre a Região Sul.",
+    digit: "3",
+    quiz: [
+      {
+        q: "Qual atividade econômica se destaca na Região Sul, muito ligada à imigração europeia?",
+        options: ["Agricultura familiar e agroindústria", "Extrativismo vegetal amazônico", "Mineração de diamantes", "Pesca artesanal apenas"],
+        correct: 0,
+        hint: "Pense nos imigrantes italianos e alemães e nas pequenas propriedades rurais."
+      },
+      {
+        q: "Qual bioma é característico dos campos do Sul do Brasil?",
+        options: ["Pampa", "Caatinga", "Floresta Amazônica", "Cerrado"],
+        correct: 0,
+        hint: "São campos abertos, usados tradicionalmente para a pecuária."
+      },
+      {
+        q: "Qual é um problema ambiental associado ao uso intensivo do solo na agricultura do Sul?",
+        options: ["Erosão do solo", "Desertificação por seca extrema", "Derretimento de geleiras", "Poluição por lixo eletrônico"],
+        correct: 0,
+        hint: "Pense no desgaste da terra pelo plantio repetido e uso de máquinas pesadas."
+      }
+    ],
+    memory: [
+      {a:"Pampa", b:"Bioma de campos do Sul"},
+      {a:"Imigração europeia", b:"Forte influência cultural e econômica no Sul"},
+      {a:"Agroindústria", b:"Setor econômico ligado à produção agropecuária"},
+      {a:"Erosão do solo", b:"Problema do uso intensivo agrícola"},
+      {a:"Clima subtropical", b:"Característica climática da Região Sul"},
+      {a:"Pequenas propriedades", b:"Modelo de ocupação rural predominante no Sul"},
+      {a:"Araucária", b:"Árvore símbolo da mata de pinhais do Sul"},
+      {a:"Agrotóxicos", b:"Insumo associado a impactos ambientais na agricultura"}
+    ]
+  },
+  {
+    title: "Cadeado do Centro-Oeste",
+    desc: "Responda às 3 perguntas sobre a Região Centro-Oeste.",
+    digit: "9",
+    quiz: [
+      {
+        q: "Qual é o bioma predominante na Região Centro-Oeste?",
+        options: ["Cerrado", "Caatinga", "Pampa", "Floresta Amazônica"],
+        correct: 0,
+        hint: "É uma savana tropical com árvores baixas e retorcidas, hoje muito usada para agropecuária."
+      },
+      {
+        q: "Qual atividade econômica se destaca na Região Centro-Oeste atualmente?",
+        options: ["Agronegócio de grãos e pecuária de corte", "Extrativismo vegetal amazônico", "Pesca artesanal costeira", "Mineração de carvão mineral"],
+        correct: 0,
+        hint: "Pense nas grandes lavouras de soja e nas fazendas de gado da região."
+      },
+      {
+        q: "Qual é um dos principais problemas ambientais associados à expansão agrícola no Centro-Oeste?",
+        options: ["Desmatamento do Cerrado e queimadas", "Derretimento de geleiras", "Poluição por lixo eletrônico", "Erosão costeira por furacões"],
+        correct: 0,
+        hint: "Pense no avanço das lavouras e pastagens sobre a vegetação nativa."
+      }
+    ],
+    memory: [
+      {a:"Cerrado", b:"Bioma predominante no Centro-Oeste"},
+      {a:"Agronegócio", b:"Principal atividade econômica da região"},
+      {a:"Pecuária de corte", b:"Criação de gado para abate, comum no Centro-Oeste"},
+      {a:"Soja", b:"Principal grão cultivado em larga escala na região"},
+      {a:"Pantanal", b:"Maior planície inundável do mundo, no Centro-Oeste"},
+      {a:"Desmatamento do Cerrado", b:"Consequência da expansão agrícola"},
+      {a:"Brasília", b:"Capital federal, planejada, localizada na região"},
+      {a:"Fronteira agrícola", b:"Área de expansão da agropecuária sobre o Cerrado"}
+    ]
+  }
+];
+
+
+const MAZES = [
+  ["S#..#", "....#", "#...#", "..#..", "##..G"],
+  ["S..##", "...#.", "..#..", ".....", "###.G"],
+  ["S.##.", ".....", ".....", "###..", ".#..G"],
+  ["S..#.", "..#.#", "...#.", ".....", "..##G"],
+  ["S##..", ".##..", ".#.#.", ".....", ".###G"]
+];
+
+const MINES = [
+  [[1,2], [3,1], [2,2]],
+  [[1,1], [3,2], [2,3]],
+  [[1,2], [2,3], [3,4]],
+  [[0,1], [2,1], [3,2]],
+  [[1,3], [2,2], [3,1]]
+];
+
+const CODE_WORDS = ["FLORESTA", "SECA", "METROPOLE", "PAMPA", "CERRADO"];
+
+const DOOR_NPC = [
+  {
+    intro: "Bora! Este cadeado é sobre a Região Norte — pense na floresta, no rio e em quem vive lá.",
+    correct: ["Boa! Você conhece bem a Amazônia.", "Isso! Floresta, extrativismo, Zona Franca... você sabe tudo.", "Certinho! Vamos para a próxima."],
+    wrong: ["Hmm, não é essa. Pense no bioma que domina a região.", "Quase! Releia as opções com calma.", "Ainda não... pense na floresta e nos rios da região."],
+    hintUsed: "Toma essa pista, mas o relógio não perdoa!",
+    hazardName: "queimada",
+    hazardPlural: "queimadas",
+    hazardIcon: "🔥",
+    moveIntro: "Cadeado destrancado! Agora me leve até o globo pela floresta — use as setas. Cuidado, há queimadas escondidas no caminho!",
+    moveSolved: "Chegamos! Agora vamos para o jogo da memória.",
+    mineHit: "Isso foi uma queimada escondida — o fogo se espalhou! De volta ao início, e -25 segundos.",
+    memoryIntro: "Agora combine cada termo da Região Norte com seu significado.",
+    memoryWrong: ["Esses dois não combinam, tenta outro par.", "Quase! Preste atenção nos nomes."],
+    solved: "Excelente! O Cadeado do Norte é seu. Vamos para o Nordeste!"
+  },
+  {
+    intro: "Aqui é sobre a Região Nordeste — sertão, seca e um litoral cheio de vida.",
+    correct: ["Isso mesmo! Você entende bem o Nordeste.", "Boa! Caatinga e seca não têm mais segredos.", "Perfeito, continue assim."],
+    wrong: ["Não é essa... pense no bioma do interior seco do Nordeste.", "Quase lá! Revise o que causa a seca no sertão.", "Ainda não. Tente de novo com calma."],
+    hintUsed: "Aqui vai uma ajuda, mas ela custa tempo!",
+    hazardName: "seca",
+    hazardPlural: "secas",
+    hazardIcon: "🌵",
+    moveIntro: "Cadeado destrancado! Me guie pelo sertão até o globo. Há secas escondidas no caminho!",
+    moveSolved: "Chegamos! Bora para o jogo da memória.",
+    mineHit: "Isso foi uma seca escondida — a água acabou! De volta ao início, e -25 segundos.",
+    memoryIntro: "Agora combine os termos do Nordeste com seus significados.",
+    memoryWrong: ["Não combinam... pense no clima do sertão.", "Quase! Tenta outra combinação."],
+    solved: "Muito bem! O Cadeado do Nordeste está aberto. Vamos para o Sudeste!"
+  },
+  {
+    intro: "Este cadeado fala do Sudeste — a região mais industrializada e populosa do país.",
+    correct: ["Isso! Você entende bem o Sudeste.", "Boa! Metrópoles e indústria não têm mais segredos.", "Certinho, continue."],
+    wrong: ["Não é essa... pense no papel econômico do Sudeste.", "Quase! Revise os problemas das grandes metrópoles.", "Ainda não. Tenta de novo."],
+    hintUsed: "Aqui está a pista — mas o tempo corre!",
+    hazardName: "enchente urbana",
+    hazardPlural: "enchentes urbanas",
+    hazardIcon: "🌊",
+    moveIntro: "Cadeado destrancado! Guie a Prigeosc pela metrópole até o globo. Cuidado com enchentes urbanas escondidas!",
+    moveSolved: "Chegamos! Agora o jogo da memória.",
+    mineHit: "Isso foi uma enchente urbana escondida — a rua alagou! De volta ao início, e -25 segundos.",
+    memoryIntro: "Combine os termos do Sudeste com seus significados.",
+    memoryWrong: ["Não combinam, pense de novo.", "Quase! Reveja os problemas urbanos do Sudeste."],
+    solved: "Muito bem! O Cadeado do Sudeste é seu. Falta só o Sul!"
+  },
+  {
+    intro: "Último cadeado: a Região Sul, terra do agronegócio e da imigração europeia.",
+    correct: ["Isso! Você entende bem o Sul.", "Boa! Pampa, agroindústria... você sabe tudo.", "Perfeito, é o último passo."],
+    wrong: ["Não é essa... pense na atividade econômica típica do Sul.", "Quase! Revise os impactos do uso intensivo do solo.", "Ainda não, tenta de novo."],
+    hintUsed: "Toma a pista, mas o relógio segue correndo!",
+    hazardName: "erosão do solo",
+    hazardPlural: "erosões do solo",
+    hazardIcon: "🟤",
+    moveIntro: "Cadeado destrancado! Me leve pela lavoura até o globo final. Fique atento a erosões do solo escondidas!",
+    moveSolved: "Chegamos! Só falta o jogo da memória.",
+    mineHit: "Isso foi uma erosão do solo escondida — o terreno cedeu! De volta ao início, e -25 segundos.",
+    memoryIntro: "Combine os termos da Região Sul com seus significados.",
+    memoryWrong: ["Não combinam, tenta outro par.", "Quase! Pensa de novo."],
+    solved: "Muito bem! O Cadeado do Sul está aberto. Vamos para o Centro-Oeste!"
+  },
+  {
+    intro: "Último cadeado: o Centro-Oeste, terra do Cerrado e do agronegócio moderno.",
+    correct: ["Isso! Você entende bem o Centro-Oeste.", "Boa! Cerrado, soja, Pantanal... você sabe tudo.", "Perfeito, é o último passo."],
+    wrong: ["Não é essa... pense no bioma que domina o Centro-Oeste.", "Quase! Revise os impactos da expansão agrícola.", "Ainda não, tenta de novo."],
+    hintUsed: "Toma a pista, mas o relógio segue correndo!",
+    hazardName: "queimada no cerrado",
+    hazardPlural: "queimadas no cerrado",
+    hazardIcon: "🔥",
+    moveIntro: "Cadeado destrancado! Me leve pelo cerrado até o globo final. Fique atento a queimadas no cerrado escondidas!",
+    moveSolved: "Chegamos! Só falta o jogo da memória.",
+    mineHit: "Isso foi uma queimada no cerrado escondida — o fogo se espalhou pela vegetação! De volta ao início, e -25 segundos.",
+    memoryIntro: "Combine os termos do Centro-Oeste com seus significados.",
+    memoryWrong: ["Não combinam, tenta outro par.", "Quase! Pensa de novo."],
+    solved: "Incrível! Você abriu todos os cadeados. Hora do código final!"
+  }
+];
+
+const NPC_LINES = {
+  intro: "Bem-vindo(a) à Sala dos Territórios! Resolva o Cadeado do Norte primeiro — os outros três estão trancados até você conseguir. Boa sorte, o relógio já está correndo...",
+  correct: ["Isso mesmo! O mapa se abre um pouco mais.", "Correto! Continue assim.", "Boa! Você entende bem a globalização."],
+  wrong: ["Errado — e isso custou 15 segundos do seu tempo!", "Não é essa... o relógio não perdoa, tente de novo.", "Cuidado, cada erro custa tempo precioso."],
+  hint: ["Aqui vai uma pista, mas ela custa 20 segundos...", "Vou te ajudar, mas o tempo não para por isso."],
+  memoryWrong: "Esses cartões não combinam — e o relógio continua correndo.",
+  doorUnlocked: (title) => `Cadeado \"${title}\" destrancado! O próximo já está liberado.`,
+  allDone: "Os cinco algarismos estão com você. Agora monte o código final antes que o tempo acabe!",
+  timeout: "O tempo esgotou... a Sala dos Territórios permanece trancada. Recarregue a página para tentar de novo."
+};
+
+function setNpc(text){
+  document.getElementById('npcSpeech').textContent = text;
+}
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function sayInDoor(idx, text){
+  const el = document.getElementById(`doornpc-${idx}`);
+  if (el) el.textContent = text;
+  setNpc(text);
+}
+
+let collected = ["", "", "", "", ""];
+let solvedCount = 0;
+let gameOver = false;
+let timeLeft = 9 * 60; // 9 minutes — modo difícil
+let timerInterval = null;
+
+function formatTime(s){
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function startTimer(){
+  timerInterval = setInterval(() => {
+    if (gameOver) return;
+    timeLeft--;
+    if (timeLeft <= 60) document.getElementById('timerBox').classList.add('warn');
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      endGame(false);
+    }
+    document.getElementById('timerValue').textContent = formatTime(timeLeft);
+  }, 1000);
+}
+document.getElementById('timerValue').textContent = formatTime(timeLeft);
+
+function penalize(seconds){
+  timeLeft = Math.max(0, timeLeft - seconds);
+  document.getElementById('timerValue').textContent = formatTime(timeLeft);
+  if (timeLeft <= 0) endGame(false);
+}
+
+function endGame(won){
+  gameOver = true;
+  clearInterval(timerInterval);
+  if (!won) {
+    document.getElementById('gameoverBanner').classList.add('show');
+    setNpc(NPC_LINES.timeout);
+    document.querySelectorAll('.check-btn, .memcard, .code-input').forEach(el => {
+      el.disabled = true;
+      el.style.pointerEvents = 'none';
+    });
+  } else {
+    setTimeout(() => {
+      document.getElementById('victoryOverlay').classList.add('show');
+    }, 500);
+  }
+}
+
+document.getElementById('closeVictoryBtn').addEventListener('click', () => {
+  document.getElementById('victoryOverlay').classList.remove('show');
+});
+
+const doorsEl = document.getElementById('doors');
+
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+puzzles.forEach((p, idx) => {
+  const doorEl = document.createElement('div');
+  doorEl.className = 'door' + (idx > 0 ? ' locked-door' : '');
+  doorEl.id = 'door-' + idx;
+
+  doorEl.innerHTML = `
+    <div class="door-top">
+      <div>
+        <div class="door-num">CADEADO ${idx + 1} DE 5</div>
+        <h3>${p.title}</h3>
+        <div class="stage-tag" id="stage-${idx}">Etapa 1 · Perguntas</div>
+      </div>
+      <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="1.6">
+        <rect x="4" y="10" width="16" height="11" rx="2"/>
+        <path d="M7 10V7a5 5 0 0110 0v3"/>
+      </svg>
+    </div>
+    <div class="lock-overlay">🔒 Resolva o cadeado anterior primeiro.</div>
+    <div class="door-content">
+    <p class="desc">${p.desc}</p>
+
+    <div class="door-npc">
+      <img class="door-npc-avatar" src="" data-npc-avatar>
+      <div class="door-npc-text" id="doornpc-${idx}">Vamos nessa! Leia a pergunta com calma.</div>
+    </div>
+
+    <div class="quiz-phase" id="quiz-${idx}">
+      <div class="qcounter" id="qcounter-${idx}">Pergunta 1 de 3</div>
+      <div class="qtext" id="qtext-${idx}"></div>
+      <div class="options" id="qoptions-${idx}"></div>
+      <div class="btn-row">
+        <button class="check-btn" id="qcheck-${idx}">Verificar</button>
+        <span class="hint" id="hintToggle-${idx}">precisa de uma pista? (custa 35s)</span>
+      </div>
+      <div class="hint-text" id="hintText-${idx}"></div>
+      <div class="feedback" id="qfeedback-${idx}"></div>
+    </div>
+
+    <div class="move-phase hidden" id="movephase-${idx}">
+      <div class="move-intro">🔓 Cadeado destrancado! Guie a Prigeosc pelo labirinto até o globo antes de seguir para o jogo da memória.</div>
+      <div class="maze-wrap">
+        <div class="maze-grid" id="mazegrid-${idx}"></div>
+        <div class="maze-controls">
+          <button class="maze-btn up" data-dir="up">▲</button>
+          <button class="maze-btn left" data-dir="left">◀</button>
+          <button class="maze-btn down" data-dir="down">▼</button>
+          <button class="maze-btn right" data-dir="right">▶</button>
+        </div>
+        <div class="maze-hint" id="mazehint-${idx}">Use as setas do teclado ou os botões acima.</div>
+        <div class="codeword-banner hidden" id="codeword-${idx}"></div>
+      </div>
+    </div>
+
+    <div class="memory-phase hidden" id="memphase-${idx}">
+      <div class="memory-intro">🔓 Labirinto concluído! Complete o jogo da memória combinando os 8 pares para liberar o algarismo. Pares errados também custam tempo.</div>
+      <div class="mem-progress" id="memprogress-${idx}">0 / 8 pares encontrados</div>
+      <div class="memgrid" id="memgrid-${idx}"></div>
+    </div>
+    </div>
+  `;
+  doorsEl.appendChild(doorEl);
+  doorEl.querySelector('[data-npc-avatar]').src = NPC_AVATAR;
+  document.getElementById(`doornpc-${idx}`).textContent = DOOR_NPC[idx].intro;
+
+  let qIndex = 0;
+  let correctCount = 0;
+  let hintUsed = false;
+
+  function renderQuestion(){
+    const question = p.quiz[qIndex];
+    document.getElementById(`qcounter-${idx}`).textContent = `Pergunta ${qIndex + 1} de 3`;
+    document.getElementById(`qtext-${idx}`).textContent = question.q;
+    document.getElementById(`hintText-${idx}`).textContent = `💡 ${question.hint}`;
+    document.getElementById(`hintText-${idx}`).classList.remove('show');
+    document.getElementById(`qfeedback-${idx}`).textContent = '';
+    document.getElementById(`qcheck-${idx}`).disabled = false;
+
+    const optsEl = document.getElementById(`qoptions-${idx}`);
+    optsEl.innerHTML = question.options.map((opt, oi) => `
+      <label class="opt" id="qopt-${idx}-${oi}">
+        <input type="radio" name="quiz${idx}" value="${oi}">
+        <span>${opt}</span>
+      </label>
+    `).join('');
+  }
+  renderQuestion();
+
+  document.getElementById(`hintToggle-${idx}`).addEventListener('click', () => {
+    if (gameOver) return;
+    const hintEl = document.getElementById(`hintText-${idx}`);
+    if (!hintEl.classList.contains('show')) {
+      hintEl.classList.add('show');
+      if (!hintUsed) {
+        hintUsed = true;
+        penalize(35);
+        sayInDoor(idx, DOOR_NPC[idx].hintUsed);
+      }
+    } else {
+      hintEl.classList.remove('show');
+    }
+  });
+
+  document.getElementById(`qcheck-${idx}`).addEventListener('click', () => {
+    if (gameOver) return;
+    const question = p.quiz[qIndex];
+    const selected = document.querySelector(`input[name="quiz${idx}"]:checked`);
+    const feedback = document.getElementById(`qfeedback-${idx}`);
+    if (!selected) {
+      feedback.className = 'feedback err';
+      feedback.textContent = 'Escolha uma alternativa antes de verificar.';
+      return;
+    }
+    const chosen = parseInt(selected.value, 10);
+    question.options.forEach((_, oi) => {
+      document.getElementById(`qopt-${idx}-${oi}`).classList.remove('correct', 'wrong');
+    });
+
+    if (chosen === question.correct) {
+      document.getElementById(`qopt-${idx}-${chosen}`).classList.add('correct');
+      feedback.className = 'feedback ok';
+      correctCount++;
+      sayInDoor(idx, pickRandom(DOOR_NPC[idx].correct));
+      if (qIndex < 2) {
+        feedback.textContent = `Correto! (${correctCount}/3 perguntas certas)`;
+        document.getElementById(`qcheck-${idx}`).disabled = true;
+        setTimeout(() => {
+          qIndex++;
+          renderQuestion();
+        }, 900);
+      } else {
+        feedback.textContent = 'Correto! As 3 perguntas foram respondidas.';
+        document.getElementById(`qcheck-${idx}`).disabled = true;
+        setTimeout(() => unlockMovePhase(idx), 700);
+      }
+    } else {
+      document.getElementById(`qopt-${idx}-${chosen}`).classList.add('wrong');
+      feedback.className = 'feedback err';
+      feedback.textContent = 'Errado! -25 segundos. Revise o conceito e tente de novo.';
+      penalize(25);
+      sayInDoor(idx, pickRandom(DOOR_NPC[idx].wrong));
+    }
+  });
+
+  function buildMemoryGrid(){
+    const pairs = p.memory;
+    let cards = [];
+    pairs.forEach((pair, pi) => {
+      cards.push({pairId: pi, text: pair.a});
+      cards.push({pairId: pi, text: pair.b});
+    });
+    cards = shuffle(cards);
+
+    const grid = document.getElementById(`memgrid-${idx}`);
+    grid.innerHTML = cards.map((c, ci) => `
+      <div class="memcard" data-pair="${c.pairId}" data-ci="${ci}" id="mem-${idx}-${ci}">
+        <span class="back">🗺️</span>
+        <span class="face">${c.text}</span>
+      </div>
+    `).join('');
+
+    let flippedCards = [];
+    let lock = false;
+    let matchedPairs = 0;
+
+    grid.querySelectorAll('.memcard').forEach(cardEl => {
+      cardEl.addEventListener('click', () => {
+        if (gameOver || lock) return;
+        if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+        cardEl.classList.add('flipped');
+        flippedCards.push(cardEl);
+
+        if (flippedCards.length === 2) {
+          lock = true;
+          const [c1, c2] = flippedCards;
+          if (c1.dataset.pair === c2.dataset.pair) {
+            setTimeout(() => {
+              c1.classList.add('matched');
+              c2.classList.add('matched');
+              matchedPairs++;
+              document.getElementById(`memprogress-${idx}`).textContent = `${matchedPairs} / 8 pares encontrados`;
+              flippedCards = [];
+              lock = false;
+              if (matchedPairs === pairs.length) {
+                setTimeout(() => solveDoor(idx), 400);
+              }
+            }, 450);
+          } else {
+            c1.classList.add('shake');
+            c2.classList.add('shake');
+            penalize(10);
+            sayInDoor(idx, pickRandom(DOOR_NPC[idx].memoryWrong));
+            setTimeout(() => {
+              c1.classList.remove('flipped', 'shake');
+              c2.classList.remove('flipped', 'shake');
+              flippedCards = [];
+              lock = false;
+            }, 700);
+          }
+        }
+      });
+    });
+  }
+
+  function showCodeWord(i){
+    const el = document.getElementById(`codeword-${i}`);
+    el.textContent = `🔑 Palavra-código encontrada: ${CODE_WORDS[i]}`;
+    el.classList.remove('hidden');
+    setTimeout(() => {
+      el.classList.add('hidden');
+    }, 3000);
+  }
+
+  function unlockMovePhase(i){
+    document.getElementById(`quiz-${i}`).classList.add('hidden');
+    document.getElementById(`movephase-${i}`).classList.remove('hidden');
+    document.getElementById(`stage-${i}`).textContent = 'Etapa 2 · Mover a Prigeosc';
+    sayInDoor(i, DOOR_NPC[i].moveIntro);
+    document.getElementById(`mazehint-${i}`).textContent =
+      `Use as setas do teclado ou os botões acima. Cuidado com ${DOOR_NPC[i].hazardPlural} escondidos!`;
+    buildMaze(i);
+  }
+
+  function buildMaze(i, isReview){
+    const layout = MAZES[i];
+    const size = layout.length;
+    const mines = MINES[i].map(m => m.join(','));
+    const triggered = new Set();
+    let pos = {r: 0, c: 0};
+    const goal = {r: size - 1, c: size - 1};
+    let done = false;
+    let lastHitCell = null;
+
+    const gridEl = document.getElementById(`mazegrid-${i}`);
+    gridEl.style.gridTemplateColumns = `repeat(${size}, 38px)`;
+    gridEl.style.gridTemplateRows = `repeat(${size}, 38px)`;
+
+    function render(){
+      gridEl.innerHTML = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const ch = layout[r][c];
+          const cell = document.createElement('div');
+          cell.className = 'maze-cell';
+          if (ch === '#') cell.classList.add('wall');
+          if (r === goal.r && c === goal.c) cell.classList.add('goal');
+          if (lastHitCell && lastHitCell.r === r && lastHitCell.c === c) {
+            cell.textContent = DOOR_NPC[i].hazardIcon;
+          } else if (r === pos.r && c === pos.c) {
+            const img = document.createElement('img');
+            img.className = 'player-avatar';
+            img.src = NPC_AVATAR;
+            cell.appendChild(img);
+          } else if (r === goal.r && c === goal.c) {
+            cell.textContent = '🌍';
+          }
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+    render();
+
+    function tryMove(dr, dc){
+      if (done || (gameOver && !isReview)) return;
+      const nr = pos.r + dr;
+      const nc = pos.c + dc;
+      if (nr < 0 || nr >= size || nc < 0 || nc >= size) return;
+      if (layout[nr][nc] === '#') return;
+
+      const key = `${nr},${nc}`;
+      if (mines.includes(key) && !triggered.has(key)) {
+        triggered.add(key);
+        lastHitCell = {r: nr, c: nc};
+        pos = {r: nr, c: nc};
+        render();
+        if (!isReview) penalize(25);
+        sayInDoor(i, DOOR_NPC[i].mineHit);
+        setTimeout(() => {
+          lastHitCell = null;
+          pos = {r: 0, c: 0};
+          render();
+        }, 700);
+        return;
+      }
+
+      pos = {r: nr, c: nc};
+      render();
+      if (pos.r === goal.r && pos.c === goal.c) {
+        done = true;
+        document.removeEventListener('keydown', keyHandler);
+        setTimeout(() => {
+          sayInDoor(i, DOOR_NPC[i].moveSolved);
+          showCodeWord(i);
+          if (isReview) {
+            setTimeout(() => {
+              document.getElementById(`movephase-${i}`).classList.add('hidden');
+              document.getElementById(`memphase-${i}`).classList.remove('hidden');
+            }, 3300);
+          } else {
+            setTimeout(() => unlockMemoryPhase(i), 3300);
+          }
+        }, 300);
+      }
+    }
+
+    function keyHandler(e){
+      const map = {ArrowUp: [-1,0], ArrowDown: [1,0], ArrowLeft: [0,-1], ArrowRight: [0,1]};
+      if (map[e.key]) {
+        e.preventDefault();
+        tryMove(map[e.key][0], map[e.key][1]);
+      }
+    }
+    document.addEventListener('keydown', keyHandler);
+
+    const doorEl = document.getElementById(`door-${i}`);
+    doorEl.querySelectorAll('.maze-btn').forEach(btn => {
+      const freshBtn = btn.cloneNode(true);
+      btn.replaceWith(freshBtn);
+    });
+    doorEl.querySelectorAll('.maze-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dirMap = {up:[-1,0], down:[1,0], left:[0,-1], right:[0,1]};
+        const d = dirMap[btn.dataset.dir];
+        tryMove(d[0], d[1]);
+      });
+    });
+  }
+
+  function unlockMemoryPhase(i){
+    document.getElementById(`movephase-${i}`).classList.add('hidden');
+    document.getElementById(`memphase-${i}`).classList.remove('hidden');
+    document.getElementById(`stage-${i}`).textContent = 'Etapa 3 · Jogo da memória';
+    sayInDoor(i, DOOR_NPC[i].memoryIntro);
+    buildMemoryGrid();
+  }
+
+  window['reviewMaze' + idx] = function(){
+    document.getElementById(`memphase-${idx}`).classList.add('hidden');
+    document.getElementById(`movephase-${idx}`).classList.remove('hidden');
+    document.getElementById(`codeword-${idx}`).classList.add('hidden');
+    sayInDoor(idx, `Vamos refazer o labirinto para você rever a palavra-código de "${p.title}".`);
+    document.getElementById(`door-${idx}`).scrollIntoView({behavior:'smooth', block:'center'});
+    buildMaze(idx, true);
+  };
+});
+
+function solveDoor(idx){
+  const p = puzzles[idx];
+  const doorEl = document.getElementById(`door-${idx}`);
+  doorEl.classList.add('solved');
+  document.getElementById(`stage-${idx}`).textContent = 'Concluído';
+  collected[idx] = p.digit;
+  solvedCount++;
+
+  const stamp = document.createElement('div');
+  stamp.className = 'digit-stamp';
+  stamp.textContent = p.digit;
+  doorEl.appendChild(stamp);
+
+  sayInDoor(idx, DOOR_NPC[idx].solved);
+  setNpc(NPC_LINES.doorUnlocked(p.title));
+
+  const nextDoor = document.getElementById(`door-${idx + 1}`);
+  if (nextDoor) nextDoor.classList.remove('locked-door');
+
+  const recallBtn = document.createElement('button');
+  recallBtn.className = 'recall-btn';
+  recallBtn.textContent = p.title;
+  recallBtn.addEventListener('click', () => {
+    window['reviewMaze' + idx]();
+  });
+  document.getElementById('recallButtons').appendChild(recallBtn);
+
+  updateProgress();
+}
+
+function updateProgress(){
+  document.getElementById('progressLabel').textContent = `${solvedCount} / ${puzzles.length} cadeados abertos`;
+  const angle = solvedCount * (360 / puzzles.length);
+  document.getElementById('needle').style.transform = `rotate(${angle}deg)`;
+
+  if (solvedCount === puzzles.length) {
+    document.querySelectorAll('.code-input').forEach(inp => inp.disabled = false);
+    document.getElementById('finalBtn').disabled = false;
+    document.querySelectorAll('.code-input')[0].focus();
+    setNpc(NPC_LINES.allDone);
+  }
+}
+
+document.querySelectorAll('.code-input').forEach((inp, i) => {
+  const totalInputs = document.querySelectorAll('.code-input').length;
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/[^0-9]/g, '');
+    if (inp.value && i < totalInputs - 1) {
+      document.querySelectorAll('.code-input')[i + 1].focus();
+    }
+  });
+});
+
+document.getElementById('finalBtn').addEventListener('click', () => {
+  if (gameOver) return;
+  const inputs = document.querySelectorAll('.code-input');
+  const entered = Array.from(inputs).map(i => i.value).join('');
+  const correctCode = collected.join('');
+  const feedback = document.getElementById('finalFeedback');
+  if (entered === correctCode) {
+    feedback.style.color = '#C9A24B';
+    feedback.textContent = 'Código correto!';
+    document.getElementById('successBanner').classList.add('show');
+    document.getElementById('finalBtn').disabled = true;
+    inputs.forEach(i => i.disabled = true);
+    endGame(true);
+  } else {
+    feedback.style.color = '#e08a8d';
+    feedback.textContent = 'Código incorreto. Confira a ordem dos algarismos coletados.';
+    penalize(20);
+  }
+});
+
+startTimer();
+</script>
+
+</body>
+</html>
